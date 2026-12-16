@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portfolio Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Portfolio">
+<meta name="theme-color" content="#1a0f1f">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAASxElEQVR4Xu2deXAb133H37EHsCAIiqQoipRIkaJF0qps2bJOH4ktW6kdO7bTqGNX40xnGjdxndp1mmba6bQzHffIOPG0btp6xpPJTA7ZTSrXTl3LVCxVEq3DR2hJlsRLpCjqpHiCBEAAu/t2Ow8rQRQBglgQCwLy7/MfRwIJcL/8vu/7vd97D1f5ahEAJIPArwWYCRAHAOIA7APOAYBzAPYB5wDAOQD7gHMA4ByAfcA5AHAOwD7gHAA4B2AfcA4AnAOwDzgHAM4B2AecAwDnAOwDzgGAcwD2AecAwDkA+4BzAOAcgH3AOQBwDsA+4BwAOAdgH3AOAJwDsA84BwDOAdgHnAMA5wDsA84BgHMA9gHnAMA5APsI9l8C5B0YY+s9maaZxTcH4ihgKKUII4MZmqYhxL8UBP5ADcPIikpAHAUJITwsjo9PMKZ7PJ6yslKEUCAQHBsbQybyFnsFgTJmzPGzgTgKD0ppJBzRdX3LQ/d/9WuPNa9sXFZfhzAaHBjs6uz+zc7339rx60Ag6PV6GWNz+XgYzj4vLCilExOBpTVL/uXVlzdvuTfpm+/q6P7uc9/bu3t/aWnpXPQBU9lCglIamAhs2LRuz6GWzVvuNQyDMWYlDNM0rS8ZY43NK95uefNb3/7jsTE/zyWZAs5RMBBCotFoxaKK/R/vKSsv1XXdip+JGMzABGOMn3hs2853dpWU+DLzD3COQkLTtP/48b+mVgZCiFBiecmPXnulesniaDQan+vaAsRRGMSixsSWB++/5767GWMzeUYcQghjbGFF+dPPfCMYCmY2uIA4CgbG2NYnvmZZQjpvmhDuH49vfbTEV2IVQuwC4igMGGNFnqLGmxsxxlaRY1asoaRy8aIlNUs0VUvzVVNJ68cA8wvGWNf1soVlNbVLELpWLE8Nxtg0TbfiXlZXo6pqBrEDxFEwpO8Z0yAEo7QGooQXFszv5nOMaZo8kI5PDF4esrW6hjFWo+rApUFBFNJMKjCsFB6CIIyNjZ3q6rGKXel8AMMwMMZjo2NnTvdLsgTiuMFp+d8WXtu6ukCfGktDe3fvHx4eFkUxA3FAhbQwwBhbTnCgbV/d8mWGYaSefcQN5t4ND5w83q4oSpp+A8NK4cFjh0DDk5PPPv18IBJJnTxM09R1nVL64t/845G2ox6PJwNl8Epr4f2ePq+YhikpSm/bZ5FdB7ltYIwME00piFn1MabzZXpRFLf/9I1Xfvgjny/DhRUQRyFBMQ6Gw4+sWbPw7BDb8RscCiOCuURiNoJM04ojVKC6rv/tX/7dt59+XlGUuXxCaPYpGPjIQsiDTc1IElHPOfSzd9DqRrSiFhUXIVEwEV+WG7x0ed//tb727z8+0nbU5/PZmvcmAoG0MOAVC12v9pV88PwLRZJsIoQZQ6qOXBLyelixh7pcL72546W33taDk1QQPEWezJbppwLOURhQjEOq+oXlDUXFPhYKUUIQJUiReezwT5ARv4bRO3tbdVUrKV1gtfzM/YNBIC0MDNN0CcLWW1ejeAXMRFwZCDFCsLfo+ODlztERr8ulaVpmc5NEQBwFACFkUtN+Z3HV+uUNZjTKbWMKvLpF6c72E5PRKEmvPpYmII4CgCAUUdUHGhsFl5sl1M4ppWootKeryyWKRnqtHmkC4igAmGkqkvRQ80rE9Ctb265imCYWxeP9Z3uGhlwZ1chTAOLIdwghYU1rWlS5aslSU1WTjCkYH+g9bfI6R5Y/C4gj3+FjiqY9vuoW0T19TDFjWyAng8G2/n5ZEFksn2YREEe+oxlGidv9+KpbkKZNe1o8ikrSyQsXLvr9kkCzLA1YW8lzKCGTqrpmydLaRZWGltAHyuOnua/7FE8eKNuDCogjz8EIaUx/sHklkaRpMxETISKKY2P+Q72n3Qn/mhVgWMlrdMPwudxbGhuRqk57VLzSJQht/WdHQyGRUjOzNtGUgDjyF0pIMBq9e3lD/eKqxDGF94OZ5oGeHqvL3ImPAeLIa5hhbL11NRaEJGOKIPj948cvXIyVNxz5FCCOrIERophQwrcwz/2b8mVYxhYX++5Z3oBUlV7/Pa0x5aO+vuFg0KExBQJp1qCEGKY5HgmPhyc1XRcI18hcvjvBeFJVN9XVVZSVG7o+TXB8KNH1Xe3tvCbmkG8gWLLPBpSQscnJMkXZ2NhEKe0auHRqaEgWBI8sU4xZ2rtbp4IR3wL55eaVKCa7qVKz5ikXhoa7By67Y+spcxTiTEA/x1yxlPHE6tv/4ku/u2JRJcJ42O/f2X7il5+2fdx/ZlJTPZLsEsUr57il99MwxhFdrysr39zUhKLRxDGFCsKHfX0TkUiJoiQuxWULEMecECkdCga/sX7jK9ueQrpuxPrCyz2er991z9fXb/zkTN/O9pNvHz/WMzSEESpyySKhhmnOunZKMfZHo9vW3FFWVs6CwWnrKXyI0fVDvacFSh2ap1iAODKHEjIeDq9bWvP9r/4ei0QQY9ZTNBkzQiGC8dr65WtvWvHn921+r739f0581tpzajgUcomCIkrWPpSZjMRqF32oeaWZ0NDFBxFR7L882DkwYI0pmX+A2QBxZAjGWGOsSJZffeIP3JLMIpH43zdvAY+lUSMaNU2zSJS2rlu/de26noFL/33s6K+PH+scGIjqutfl4hONBCOxxpT6svINdXVYVaflCW4VgrC7s3MiElng5JgCzpE5BGN/JPKTJ7c11dSyQCDp0Tn8ucYqVMbkJEaoYWHF9x788nfu3XzgdO+vPv3trs6OwcAEJbTo+tyapF10CoQQPRL5uK/PJQjZageEQJpNREoHA4FnNt31+xvv1INBIeWJfbz+ERtuDE0zVVUg5ItNzV9svvni8PCe7s432n77ybTcmtguehU+pkhS77nzfcMjcrZbexKBYcU2VtRYX1P74qOP89Ek7XqGZSS8JTgcRghV+XxP3Xn3U+s2TM2thGCKyaqU7aKHTp8Oa5pLFJmTgQOGFdtMjRqKLBuRCE44hMk6tCtF7eFKbtV1vmJyfW59t/3EW8eO3HfTCsHt5p50/TcnlEYnJw/19uZgTAFx2GbWqMHb9QSBT0ZiZ7SlOC8heW5dt+GvzvaXeRSU4EnWmPJZ35mewSGvLDttGyAOe8waNbgyRPHi8IjK9GVVVbywrWmMsdiJsTNW06fl1sbqasQYYmzaS7gfYXygp4dPX2NLsvbevX0gc6TLrFHDmmT6g6EXfvVfE5HIhvr6LStvvnXpEqWoCOm6qWlWnXsmlVzLraqKE06Fm9IuejY3Ywo4R7qkEzUMviqLf9DScjkQ8Mry3s7O/V1dVQtKvrBixf03N9dVVPDprqYZuo4wP316pp+d9J+4J8lye9+ZC35/kSw7WvuKA86RFrNGDWYYVFFeb/2g9VSPVZvyulwIoaFA8OeHP3z7yNEVlYseuLl5U0NDic/HtzSqKjOM1MPNdVxpF+2OtYvmCBDH7MwaNQzDoG730VM9Pzl4yHd1A4H1xy1SKse08tm5821n+qtKSu6oW3ZvY+NtNUupolwxkpS5ldfjp7SLKs60iyYFxDEL6UQNLIr+8fHvt+yisUAxNSjyo3ZiKlEkvp7in5x858jRls+O31RZeV9T44b6+qUVC/k7SJlbufhk+cjZcyOhUFx8OQDEkQo7UWPXwPh4ccK+ozjcSExToMSnKIZp9ly+fOLChZ8dOrxmWe2XVq5MnVu5uAxjd2cncaxdFJzDNhlEjdQ/wzQRM/n/cYmiW5J0xvZ3drd2dSfNrXEHErzeIx2dH53uy1kUtYCTfWYkHjVefnKbHgpNK1ZazTvE7T7a0/vdHW9mvInZmpuojIVV1etyXcutxcV8dstbN9gnvb0vvbcrEIkIhCQtbhCMu8eHx9WogHEWqx8wrCRnjlEjfZLm1uoFJbcsXbrE5yOC0HHh4uHeXpFSp1t7EgFxJCGLUSNNpuXWsdDkruMnYle3IZESRZbnePRbZoA4kpD1qJE+V3Mr9QqCVc9I7AbKGSCO6WRW1cgu6V/H5Ciwqek6MogaNzAgjmtMixo4YV2Uz1Bi1cwfxKoassP9vfMOiOMaBONAJPLyo4/zttBwOPFaAr6A4na/fuhw66meFPWuG4YCE0d296NORaR0OBj85sY7rbbQxIbhpAsoNzaFFEgpITpjgWgYIdMliNbJillZvM4gamSx1pS3FIY4rKXt0VCo3OOJ70ftHhx0iaIiSVd6u2feI5Sa3Fc1CoUCEIcQO2sxomnb7lj7nc0PNFYu5vtRx8Z+eaTtvY72I+fPj8a2lymyJFH+ceyqZB6rGnlOXq+txA1jWWnp3z/8lcfWrEWMGdEoPzpCEJDsQpradXmg7ezZlo6Th/r6BgLjXCXSVZWksb09NwsoTuPQ2kr+iiNuGE+uWfviw1+pKC1loRC/WzW2UmXVDbl6RAmJAjKMiyMj+3u6d7afPNzXNxicMExTEaUr29tnUAklJBCJrK6qfvfZ52RCSOwStakP0moLHQ+FvvXz7WOhkJRwwk6e8DkSRxLD0DSmadM2m1tYDx7HeqWQJHGVDA9/euH87q6Ofae6+0ZGmGEokiTHtgtMLUVjjJlhCIS8/+xzTVXVRiSSZO5qmlQU/3rHmwd7evN57uqQOPIuc0xJGOvihkEwTqoMPr5c3UZm7RHCCFWVlFQtXPjw6tsDgfGDfX3vtZ/c39PdPzqqMSYLgluSKMaW66Te7JrYFponPpEz8mhYsWUYKYjbA6UC9xKCA37/0YsX9vb2vN/Z3jEwEFbVIpdrIhz+k7vufvkJB3s1coZDzpEv4kiaMGw0ZyeD31YTu4CCCgISRUQIC4fbzp9r6ex45/ixBW7l7W8+IxNauFEjzg0rDruGYY0I1wJpGvuYr6mEEO4lgqBOTEQZ8yqKmXAWG9/oXCBRw2lxzHPmsJsweGeeLCNdx5RSUUxnJxnvhbx6CAI/KjwaNSMRSRQlSUqujIQdKDkbHfKNeROHZRgjoSk1DE27crVdMizDIB6l6+y5V/fuEwjZUF+/rr6upqzMUgl/eexu1RSbya5sM7R6uBMmrlYBLXEHyueW+RGHXcPgf82ybDD2+r7W7R9+FNUZxujjvjPeg67GysqNy+vXx1XCGFdJ7MGnVsmV63qnYG2DnmkHyueQXAfSzBIGcrm6zp3/tz17jp0773W5rKduFSoiGt8PVOx21y9cuKq6+s6G+qbKSuJyWSrhgdS6qDmNZ1twUcPpzJFTcdidklwzjA8/2n74Q5UxjyxPO3bTUltcJS5RXFZetraubtNyrhIqy9Y5CAZjqVUSjxqv7m91+iC2rFPYs5VsGUaKBXrrRximGdW0qK67RLG2vKypcvGmhvpbq6v5OQiWSgxeU502SdaZIShz3YEyjxSwOJwwjBRYacNSicoYxbiqpOS22ppNDctjKvHw6YuuGTo/d9oanojbPTw6+qfb3xjN4wWUFBSkOHJgGLOqxDRNVWcRnZ++tWTBgpsWVayvr19TW1NeUoKsE7cY31L2z7veHw6F5HxdWktN4Ykjx4aRpkqiumYiVObxrK5ZuryiAiHUcfHS4d5egZC8XXSdlUISx/waRmqV8HU6xA8fjmiaHiuui2TetpRlC4fEkf06B8E4quuxxq20llWvTUlaP7CmJNZNAFlpDp3G1b4Ok2JcJMvWDHcet5TlOVkWB8E4pKqLvd5/eOSxx9bckU7RkyrK1BqGQqlzd0TE4XX02IEZef545pdsisO6XGhD7bJf/OEflRYX8wO/Z+7DyKVhAJmRTXGYCAmUnvf7w9GIrvI6ZtLKpLVKMi+GAdgim5uazNiJ7r0jwy+8uUMQhKSWzY/QkySDkF+0fvBnr7/RfvFSiaJY3X623jeQA7IpDoT4JbnlHs+7HSd/eqCVXn8biPX4uWFcvPT862+8tr+VEKJIUg4SBpAZ2RxWLJhpFsnyP+3Z/ciqWxcUFVk9E5AwCpEsO4c1M5QEfh3Jq3v3YUGwjAEMoxDJvnNw8zBMn9vVcrL9noaGu2+/TQ8G/9P5GgaQdRwRhxUwJYG+duCgS3FvP3i4rf9ssTtHNQwgWzjSz8HntJisXLCQYKLpOjORR4bg6SAFUz6PY8Y6eyVR5Jcrx5IHUFg4Naxck4ij1+ICTpL92QpwwwDiAGYExAGAOAD7gHMA4ByAfcA5AHAOwD7gHAA4B2AfcA4AnAOwj4MLb/wgnqxeVgjMBG/0d+C344g4cKzZp3didNr1zIBDYIQndT3rf4qOiCN2/bo5oUZhu0HOcMI8nBIHbyp2xOqA5Djxd+igOJx4u0AugaksAFNZwD7gHAA4B2AfcA4AnAOwDzgHAM4B2AecAwDnAOwDzgGAcwD2AecAwDkA+4BzAOAcgH3AOQBwDsA+4BwAOAdgH3AOAJwDsA84BwDOAdgHnAMA5wDs8/8pNqUyodGw9QAAAABJRU5ErkJggg==">
+
+<script>
+/* =====================================================================
+   SETUP — the only two values you need to change
+   MS_CLIENT_ID    : "Application (client) ID" from your Entra app registration
+   MS_REDIRECT_URI : your GitHub Pages URL, EXACTLY as registered under
+                     Authentication > Single-page application (keep the trailing /)
+   ===================================================================== */
+const MS_CLIENT_ID    = 'PASTE-APPLICATION-CLIENT-ID-HERE';
+const MS_REDIRECT_URI = 'https://YOUR-GITHUB-USER.github.io/YOUR-REPO/';
+/* ===================================================================== */
+</script>
+<!-- MSAL.js pinned to an exact version (v4: loads from a CDN; v5 needs a bundler) -->
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@4.30.0/lib/msal-browser.min.js" crossorigin="anonymous"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm night trading desk, figures first.
+   IDEA: a broker's end-of-day statement, read after the close.
+   PICTURE: the daily value line, large, with today's figures floating in its corner.
+   COLOUR and TYPE: plum-black ground, white ink, rose for gains, dusk for losses; Inter Tight 300 large + Inter.
+   LAYOUT: headline figures over the chart, allocation bars, then the holdings table and tools. */
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24162b;--line:#3a2a42;--ink:#fff;--mute:#b9a9c6;--rose:#ff8fa3;--dusk:#8f7aa8;--up:#7fe0b4;--down:#ff8fa3}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+h2{font-size:22px;font-weight:500;margin-bottom:14px}
+.mute{color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}
+button,.btn{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button.pri{background:var(--rose);color:#1a0f1f;border-color:var(--rose)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+input,select{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#120a16;color:var(--ink);width:100%}
+label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.top .tools{display:flex;flex-wrap:wrap;gap:8px}
+.syncbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
+.syncbar .dot{width:9px;height:9px;border-radius:50%;background:var(--dusk);flex:none}
+.syncbar .dot.ok{background:var(--up)}.syncbar .dot.busy{background:#ffd27f}.syncbar .dot.bad{background:var(--rose)}
+.syncbar #syncText{flex:1 1 260px}
+.syncbar .sbtns{display:flex;flex-wrap:wrap;gap:6px}
+.syncbar .sbtns button{min-height:36px;padding:0 12px;font-size:14px}
+.hero{position:relative;margin-top:18px}
+.figs{position:absolute;top:8px;left:0;z-index:2;pointer-events:none}
+.total{font-family:"Inter Tight",sans-serif;font-weight:300;font-size:clamp(44px,8vw,88px);line-height:1;white-space:nowrap}
+.sub{font-size:17px;margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 18px}
+.sub span{white-space:nowrap}
+.fig{position:relative;min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.status{font-size:14px;margin-top:6px;min-height:22px}
+@media(max-width:600px){.figs{position:static}.fig{min-height:240px}}
+</style>
+<header class="band">
+  <div class="top">
+    <span class="mute">Portfolio · USD</span>
+    <div class="tools">
+      <button class="pri" id="refreshBtn">Refresh prices</button>
+      <button id="importBtn">Import broker CSV</button>
+      <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+    </div>
+  </div>
+  <div class="syncbar" id="syncbar" role="status" aria-live="polite">
+    <span class="dot" id="syncDot"></span><span id="syncText"></span><span class="sbtns" id="syncBtns"></span>
+  </div>
+  <div class="hero">
+    <div class="figs">
+      <h1 class="total" id="total">$0</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="fig" id="chartBox"><svg id="chart" aria-label="Portfolio value over time"></svg></div>
+  </div>
+  <div class="status mute" id="status"></div>
+</header>
+
+<style>
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.imp{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));align-items:end}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;min-height:44px}
+.chk input{width:20px;min-height:20px}
+</style>
+<section class="band" id="importPanel" hidden>
+  <div class="panel">
+    <h2 id="impTitle">Import</h2>
+    <p class="mute" id="impInfo" style="margin-top:-6px"></p>
+    <div class="imp">
+      <label>Broker<input id="impBroker" list="brokerList" placeholder="e.g. Charles Schwab"></label>
+      <label>Account<input id="impAcct" list="acctList" placeholder="e.g. Roth IRA"></label>
+      <label class="chk"><input type="checkbox" id="impCrypto"> Everything here is crypto</label>
+    </div>
+    <p class="mute" id="impWarn" style="font-size:14px;margin:12px 0 0"></p>
+    <div class="row" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="pri" id="impGo">Replace this account's holdings</button><button id="impCancel">Cancel</button></div>
+  </div>
+</section>
+
+<style>
+.alloc{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .tr{height:12px;background:#120a16;border-radius:6px;overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--rose);border-radius:6px}
+.bar .pc{text-align:right;white-space:nowrap;color:var(--mute)}
+.alloc h3{font:500 15px Inter;color:var(--mute);margin:0 0 6px}
+</style>
+<section class="band">
+  <h2>Where the money sits</h2>
+  <div class="alloc" id="alloc"></div>
+</section>
+
+<style>
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tbar select{width:auto;max-width:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mute);cursor:pointer;user-select:none;-webkit-user-select:none}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td .nm{display:block;font-size:13px;color:var(--mute);max-width:16em;overflow:hidden;text-overflow:ellipsis}
+td button{min-height:36px;padding:0 10px;font-size:13px}
+.miss{color:var(--rose);font-size:12px;display:block}
+.empty{padding:28px;text-align:center}
+</style>
+<section class="band">
+  <div class="tbar">
+    <h2 style="margin:0;margin-right:auto">Holdings</h2>
+    <select id="acctFilter" aria-label="Broker or account"></select>
+    <label class="chk"><input type="checkbox" id="groupChk"> Combine across accounts</label>
+  </div>
+  <div class="scroll"><table id="tbl"></table></div>
+</section>
+
+<style>
+.forms{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.grid2{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mute);min-height:32px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#1a0f1f;padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px)}
+.toast button{min-height:34px;background:#1a0f1f;color:#fff}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:min(520px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(10,5,14,.7)}
+dialog ul{padding-left:18px;margin:8px 0}
+</style>
+<section class="band forms">
+  <div class="panel">
+    <h2 id="formTitle">Add a holding</h2>
+    <form id="hForm" class="grid2" onsubmit="return false">
+      <label>Symbol<input id="fSym" required placeholder="AAPL" autocapitalize="characters"></label>
+      <label>Quantity<input id="fQty" type="number" step="any" inputmode="decimal" required></label>
+      <label>Broker<input id="fBroker" list="brokerList" placeholder="Charles Schwab"></label>
+      <label>Account<input id="fAcct" list="acctList" placeholder="Brokerage"></label>
+      <label>Total cost ($)<input id="fCost" type="number" step="any" inputmode="decimal" placeholder="optional"></label>
+      <label>Type<select id="fType"><option value="stock">Stock / ETF</option><option value="crypto">Crypto</option><option value="cash">Cash</option><option value="manual">Other (my own price)</option></select></label>
+      <label>Price if not looked up ($)<input id="fPrice" type="number" step="any" inputmode="decimal" placeholder="optional"></label>
+      <label id="cgWrap">CoinGecko id<input id="fCg" placeholder="bitcoin" autocapitalize="off"></label>
+      <input type="hidden" id="fId">
+    </form>
+    <datalist id="brokerList"></datalist><datalist id="acctList"></datalist>
+    <div class="row"><button class="pri" id="saveH">Save holding</button><button id="clearH">Clear</button></div>
+  </div>
+  <div class="panel">
+    <h2>Price source</h2>
+    <label>Finnhub API key (stock and ETF prices)<input id="apiKey" type="password" autocomplete="off" placeholder="paste your free key"></label>
+    <p class="mute" style="font-size:14px">Get a free key at <a href="https://finnhub.io/register" style="color:var(--rose)">finnhub.io</a> (finnhub.io/register). The key stays on this device only; it is never sent to OneDrive, so enter it once on each device. Crypto prices come from CoinGecko and need no key. Anything a source can't price falls back to the price you type for it, or the price in your CSV.</p>
+    <div class="row"><button id="saveKey">Save key</button></div>
+    <details><summary>How to export from your brokers</summary>
+      <p class="mute" style="font-size:14px">Charles Schwab: open Positions for an account and use the export button to download a CSV.<br>Interactive Brokers: run an Activity statement (or a Flex Query with Open Positions) in CSV format.<br>Any other broker: any CSV with a Symbol column and a Quantity column works. Cost basis, price and market value columns are picked up when present.<br>Import one CSV per account and give each a broker and an account name (for example Charles Schwab · Roth IRA). Re-import an account after you trade; it replaces only that broker account.</p>
+    </details>
+    <details><summary>Backup and restore</summary>
+      <p class="mute" style="font-size:14px">Your data is cached in this browser and, when you are signed in, kept in OneDrive (Apps folder). Restore, sample data and erase also change the OneDrive copy when you are signed in.</p>
+      <div class="row"><button id="backup">Download backup</button><button id="restoreBtn">Restore backup</button><input type="file" id="restoreFile" accept=".json,application/json" hidden><button id="sample">Load sample data</button><button id="wipe">Erase everything</button></div>
+    </details>
+  </div>
+</section>
+<div id="toast" class="toast" hidden></div>
+<dialog id="dlg"><h2 id="dlgT"></h2><div id="dlgB" class="mute" style="font-size:15px"></div><div class="row" id="dlgA"></div></dialog>
+
+<script>
+{
+/* If MSAL loads this page inside its hidden token-renewal iframe, do nothing. */
+const IN_FRAME=(()=>{try{return window.top!==window.self}catch(e){return true}})();
+
+const LS_DATA='pf.v2',LS_OLD='pf.v1',LS_KEY='pf.finnhubKey',LS_SYNC='pf.sync',LS_PENDING='pf.authPending',LS_AUTO='pf.autoAuthAt';
+const AUTHORITY='https://login.microsoftonline.com/consumers';
+const SCOPES=['https://graph.microsoft.com/Files.ReadWrite.AppFolder'];
+const FILE_NAME='portfolio.json';
+const GURL='https://graph.microsoft.com/v1.0/me/drive/special/approot:/'+FILE_NAME;
+
+const COINS={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',XRP:'ripple',ADA:'cardano',DOGE:'dogecoin',DOT:'polkadot',AVAX:'avalanche-2',LINK:'chainlink',LTC:'litecoin',BNB:'binancecoin',USDC:'usd-coin',USDT:'tether',TRX:'tron',SHIB:'shiba-inu',ATOM:'cosmos',XLM:'stellar',BCH:'bitcoin-cash',UNI:'uniswap',MATIC:'matic-network',POL:'polygon-ecosystem-token'};
+const BROKERS=['Charles Schwab','Interactive Brokers','Coinbase','Fidelity','Vanguard','Robinhood','Kraken','Binance'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=(v,d=2)=>isFinite(v)?v.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const pct=v=>isFinite(v)?(v>0?'+':'')+v.toFixed(2)+'%':'–';
+const sgn=v=>(v>0?'+':v<0?'−':'')+usd(Math.abs(v));
+const cls=v=>v>0?'up':v<0?'down':'mute';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const uid=()=>(crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,12):Math.random().toString(36).slice(2,14));
+const now=()=>Date.now();
+const fmtTime=t=>t?new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'never';
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const getKey=()=>{try{return localStorage.getItem(LS_KEY)||''}catch(e){return ''}};
+const status=t=>{$('status').textContent=t};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- data model ----------
+   Synced document (portfolio.json, also cached in localStorage 'pf.v2'):
+   { schema:2, holdings:[{id,broker,account,symbol,name,qty,cost,type,manualPrice,csvPrice,cgId,updatedAt}],
+     deleted:{id:time}, replaced:{"Broker · Account":time}, prices:{key:{price,prev,changePct,t}},
+     history:[{date,value,t}], lastRefresh, resetAt }
+   The Finnhub key is NOT part of it (localStorage 'pf.finnhubKey'). */
+const blankDoc=()=>({schema:2,holdings:[],deleted:{},replaced:{},prices:{},history:[],lastRefresh:0,resetAt:0});
+const akey=(b,a)=>b+' · '+a;
+const hkey=h=>akey(h.broker,h.account);
+
+function guessBroker(s){s=String(s||'').toLowerCase();
+  if(/schwab/.test(s))return 'Charles Schwab';if(/interactive|ibkr|\bibk?\b/.test(s))return 'Interactive Brokers';if(/coinbase/.test(s))return 'Coinbase';
+  if(/fidelity/.test(s))return 'Fidelity';if(/vanguard/.test(s))return 'Vanguard';if(/robinhood/.test(s))return 'Robinhood';if(/kraken/.test(s))return 'Kraken';if(/binance/.test(s))return 'Binance';return ''}
+function splitName(name){name=String(name||'').trim();const b=guessBroker(name);if(!b)return{broker:name||'Other',account:'Main'};
+  const rest=name.replace(/charles|schwab|interactive brokers|interactive|ibkr|coinbase|fidelity|vanguard|robinhood|kraken|binance/gi,'').replace(/^[\s\-–·:|,]+|[\s\-–·:|,]+$/g,'').trim();
+  return{broker:b,account:rest||'Main'}}
+const numOrNull=v=>v===null||v===undefined||v===''||!isFinite(+v)?null:+v;
+function normalize(d){
+  const o=blankDoc();if(!d||typeof d!=='object')return o;const t0=now();
+  o.resetAt=+d.resetAt||0;o.lastRefresh=+d.lastRefresh||0;
+  o.deleted=d.deleted&&typeof d.deleted==='object'?{...d.deleted}:{};
+  o.replaced=d.replaced&&typeof d.replaced==='object'?{...d.replaced}:{};
+  o.prices=d.prices&&typeof d.prices==='object'?{...d.prices}:{};
+  o.holdings=(Array.isArray(d.holdings)?d.holdings:[]).filter(h=>h&&h.symbol).map(h=>{let broker=h.broker,account=h.account;
+    if(!broker){const s=splitName(account);broker=s.broker;account=s.account}
+    return{id:String(h.id||uid()),broker:String(broker||'Other'),account:String(account||'Main'),symbol:String(h.symbol).toUpperCase(),name:h.name||'',qty:+h.qty||0,
+      cost:numOrNull(h.cost),type:['stock','crypto','cash','manual'].includes(h.type)?h.type:'stock',manualPrice:numOrNull(h.manualPrice),csvPrice:numOrNull(h.csvPrice),cgId:h.cgId||null,updatedAt:+h.updatedAt||t0}});
+  o.history=(Array.isArray(d.history)?d.history:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&isFinite(x.value)).map(x=>({date:x.date,value:+x.value,t:+x.t||Date.parse(x.date+'T23:00:00')}));
+  return o}
+
+/* ---------- merge rules (used when OneDrive changed on another device) ----------
+   1. Holdings are matched by id. The newer edit (updatedAt) wins.
+      If the same holding was edited on BOTH devices since this device last synced, you are asked which side to keep.
+   2. Removing a holding leaves a dated marker; it stays removed unless it was edited after the removal (e.g. Undo).
+   3. Re-importing a broker account wins over older holdings of that account from either device.
+   4. Restore, sample data and erase win over anything older on either device.
+   5. Prices: the newer quote per symbol wins. Daily history: one point per date, the later refresh wins.
+   6. Holdings that exist on only one side are kept. */
+const hFields=h=>JSON.stringify([h.broker,h.account,h.symbol,h.name,h.qty,h.cost,h.type,h.manualPrice,h.csvPrice,h.cgId]);
+function mergeDocs(L,R,since,pref){
+  const o=blankDoc(),conflicts=[];
+  o.resetAt=Math.max(L.resetAt||0,R.resetAt||0);o.lastRefresh=Math.max(L.lastRefresh||0,R.lastRefresh||0);
+  const cut=now()-120*864e5;
+  for(const src of [R.deleted,L.deleted])for(const[k,v]of Object.entries(src||{}))if(v>=cut&&v>(o.deleted[k]||0))o.deleted[k]=v;
+  for(const src of [R.replaced,L.replaced])for(const[k,v]of Object.entries(src||{}))if(v>(o.replaced[k]||0))o.replaced[k]=v;
+  for(const src of [R.prices,L.prices])for(const[k,v]of Object.entries(src||{}))if(v&&(!o.prices[k]||(v.t||0)>(o.prices[k].t||0)))o.prices[k]=v;
+  const hm=new Map();for(const x of [...R.history,...L.history]){if(x.t<o.resetAt)continue;const c=hm.get(x.date);if(!c||x.t>c.t)hm.set(x.date,x)}
+  o.history=[...hm.values()].sort((a,b)=>a.date<b.date?-1:1);
+  const keep=h=>h.updatedAt>=o.resetAt&&!((o.deleted[h.id]||0)>=h.updatedAt)&&!((o.replaced[hkey(h)]||0)>h.updatedAt);
+  const pick=(l,r)=>{if(!l)return r;if(!r)return l;if(hFields(l)===hFields(r))return l.updatedAt>=r.updatedAt?l:r;
+    if(l.updatedAt>since&&r.updatedAt>since){conflicts.push({l,r});if(pref==='local')return l;if(pref==='remote')return r}
+    return l.updatedAt>=r.updatedAt?l:r};
+  const lm=new Map(L.holdings.map(h=>[h.id,h])),seen=new Set();
+  for(const r of R.holdings){seen.add(r.id);const h=pick(lm.get(r.id),r);if(keep(h))o.holdings.push(h)}
+  for(const l of L.holdings)if(!seen.has(l.id)&&keep(l))o.holdings.push(l);
+  return{doc:o,conflicts}}
+function canon(d){const s=x=>x===null||typeof x!=='object'?JSON.stringify(x):Array.isArray(x)?'['+x.map(s).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+s(x[k])).join(',')+'}';
+  return s({...d,holdings:[...d.holdings].sort((a,b)=>a.id<b.id?-1:1),history:[...d.history].sort((a,b)=>a.date<b.date?-1:1)})}
+const sameDoc=(a,b)=>canon(a)===canon(b);
+
+/* ---------- load local cache (migrates the old pf.v1 data once; pf.v1 is left untouched) ---------- */
+let D=lsGet(LS_DATA),migrated=false;
+if(!D){const old=lsGet(LS_OLD);if(old){D=old;migrated=true;try{if(old.settings&&old.settings.key&&!getKey())localStorage.setItem(LS_KEY,old.settings.key)}catch(e){}}}
+D=normalize(D);
+let SY=Object.assign({eTag:null,lastSync:0,dirty:false,user:null,homeId:null,linked:false},lsGet(LS_SYNC)||{});
+let seq=0;
+function saveLocal(){if(!lsSet(LS_DATA,D))status('Could not save in this browser. Download a backup to keep your data.')}
+function saveSync(){lsSet(LS_SYNC,SY)}
+function changed(){seq++;SY.dirty=true;saveLocal();saveSync();render();renderSync();scheduleSync()}
+if(migrated){saveLocal();SY.dirty=true;saveSync()}
+
+let sortKey='value',sortDir=-1,pending=null,lastDel=null;
+
+/* ---------- pricing ---------- */
+const pkey=h=>h.type+':'+(h.type==='crypto'?(h.cgId||COINS[h.symbol]||h.symbol.toLowerCase()):h.symbol);
+function price(h){if(h.type==='cash')return 1;const p=D.prices[pkey(h)];if((h.type==='stock'||h.type==='crypto')&&p&&p.price>0)return p.price;if(h.manualPrice!==null&&isFinite(h.manualPrice))return h.manualPrice;return h.csvPrice!==null&&isFinite(h.csvPrice)?h.csvPrice:NaN}
+function priced(h){if(h.type==='cash')return true;const p=D.prices[pkey(h)];return !!(p&&p.price>0&&(h.type==='stock'||h.type==='crypto'))}
+function dayPct(h){const p=D.prices[pkey(h)];if(h.type==='cash'||!priced(h))return NaN;if(h.type==='stock')return p.prev>0?(p.price-p.prev)/p.prev*100:NaN;return p.changePct}
+function dayChg(h){const v=h.qty*price(h),d=dayPct(h);return isFinite(d)&&isFinite(v)?v-v/(1+d/100):0}
+
+/* ---------- rendering ---------- */
+function rows(){
+  const f=$('acctFilter').value;
+  let r=D.holdings.filter(h=>!f||(f.startsWith('b:')?h.broker===f.slice(2):hkey(h)===f.slice(2)))
+    .map(h=>({h,value:h.qty*price(h),cost:h.cost,day:dayChg(h),dp:dayPct(h),acct:h.account,acctSub:h.broker}));
+  if($('groupChk').checked){const m=new Map();
+    for(const x of r){const k=pkey(x.h);let g=m.get(k);
+      if(!g){g={h:{...x.h,id:null,qty:0},value:0,cost:0,day:0,dp:x.dp,accts:new Set(),brokers:new Set()};m.set(k,g)}
+      g.h.qty+=x.h.qty;g.value+=isFinite(x.value)?x.value:0;g.cost=(g.cost===null||x.cost===null)?null:g.cost+x.cost;g.day+=x.day;g.accts.add(hkey(x.h));g.brokers.add(x.h.broker)}
+    r=[...m.values()].map(g=>{const a=[...g.accts];g.acct=a.length>1?a.length+' accounts':g.h.account;g.acctSub=[...g.brokers].join(', ');g.title=a.join('\n');return g})}
+  for(const x of r){x.gain=x.cost===null||x.cost===undefined||x.h.type==='cash'?NaN:x.value-x.cost;x.gp=x.cost>0?x.gain/x.cost*100:NaN}
+  return r}
+function totals(list){let v=0,c=0,day=0,cv=0;for(const x of list){if(isFinite(x.value))v+=x.value;day+=x.day;if(isFinite(x.gain)){c+=x.cost;cv+=x.value}}return{v,day,gain:cv-c,gp:c>0?(cv-c)/c*100:NaN,dp:v-day>0?day/(v-day)*100:NaN}}
+
+function render(){
+  const sel=$('acctFilter'),cur=sel.value;
+  const brokers=[...new Set(D.holdings.map(h=>h.broker))].sort();
+  let opts='<option value="">All accounts</option>';
+  for(const b of brokers){const accts=[...new Set(D.holdings.filter(h=>h.broker===b).map(h=>h.account))].sort();
+    opts+=`<optgroup label="${esc(b)}"><option value="b:${esc(b)}">All ${esc(b)}</option>${accts.map(a=>`<option value="a:${esc(akey(b,a))}">${esc(a)}</option>`).join('')}</optgroup>`}
+  sel.innerHTML=opts;sel.value=cur;if(sel.value!==cur)sel.value='';
+  $('brokerList').innerHTML=[...new Set([...BROKERS,...brokers])].map(b=>`<option value="${esc(b)}">`).join('');
+  $('acctList').innerHTML=[...new Set(D.holdings.map(h=>h.account))].sort().map(a=>`<option value="${esc(a)}">`).join('');
+  const all=rows(),t=totals(all);
+  $('total').textContent=usd(t.v,0);
+  $('sub').innerHTML=D.holdings.length?`<span class="${cls(t.day)}">${sgn(t.day)} (${pct(t.dp)}) today</span><span class="${cls(t.gain)}">${sgn(t.gain)} (${pct(t.gp)}) total gain</span><span class="mute">${D.lastRefresh?'Prices '+fmtTime(D.lastRefresh):'Prices not fetched yet'}</span>`:'<span class="mute">Import a broker CSV or add a holding to begin.</span>';
+  renderAlloc(all,t.v);renderTable(all);draw();
+}
+function bars(title,map,tot){const e=Object.entries(map).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);let top=e.slice(0,8);const rest=e.slice(8).reduce((s,[,v])=>s+v,0);if(rest>0)top.push(['Other',rest]);
+  return `<div><h3>${esc(title)}</h3>${top.map(([k,v])=>`<div class="bar"><span class="nm" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${(v/tot*100).toFixed(1)}%"></i></span><span class="pc">${(v/tot*100).toFixed(1)}%</span></div>`).join('')||'<p class="mute">Nothing yet.</p>'}</div>`}
+function renderAlloc(list,tot){
+  const src=$('groupChk').checked?D.holdings.filter(h=>{const f=$('acctFilter').value;return !f||(f.startsWith('b:')?h.broker===f.slice(2):hkey(h)===f.slice(2))}).map(h=>({h,value:h.qty*price(h)})):list;
+  const by=f=>src.reduce((m,x)=>{if(isFinite(x.value)){const k=f(x);m[k]=(m[k]||0)+x.value}return m},{});
+  const T={stock:'Stocks and ETFs',crypto:'Crypto',cash:'Cash',manual:'Other'};
+  $('alloc').innerHTML=bars('By holding',by(x=>x.h.symbol),tot)+bars('By broker',by(x=>x.h.broker),tot)+bars('By account',by(x=>x.h.account+' ('+x.h.broker+')'),tot)+bars('By type',by(x=>T[x.h.type]),tot)}
+function renderTable(list){
+  const cols=[['symbol','Symbol'],['account','Account'],['qty','Qty'],['price','Price'],['dp','Day'],['value','Value'],['w','Weight'],['cost','Cost'],['gain','Gain'],['','']];
+  if(!list.length){$('tbl').innerHTML='<tr><td class="empty mute" colspan="10">No holdings yet. Import a CSV from each broker account, or add holdings by hand.</td></tr>';return}
+  const tot=list.reduce((s,x)=>s+(isFinite(x.value)?x.value:0),0);
+  const val=(x,k)=>k==='symbol'?x.h.symbol:k==='account'?x.acct+' '+x.acctSub:k==='qty'?x.h.qty:k==='price'?price(x.h):k==='w'?x.value:x[k];
+  list.sort((a,b)=>{const A=val(a,sortKey),B=val(b,sortKey);if(typeof A==='string')return A.localeCompare(B)*sortDir;return((isFinite(A)?A:-Infinity)-(isFinite(B)?B:-Infinity))*sortDir});
+  $('tbl').innerHTML=`<thead><tr>${cols.map(([k,l])=>`<th data-k="${k}">${l}${k&&k===sortKey?(sortDir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+list.map(x=>{const h=x.h,p=price(h);const miss=!priced(h)&&h.type!=='cash'&&h.type!=='manual'&&D.lastRefresh;
+    return `<tr><td><b>${esc(h.symbol)}</b>${h.name?`<span class="nm">${esc(h.name)}</span>`:''}${miss?'<span class="miss">no live price</span>':''}</td><td${x.title?` title="${esc(x.title)}"`:''}>${esc(x.acct)}<span class="nm">${esc(x.acctSub)}</span></td><td>${h.qty.toLocaleString('en-US',{maximumFractionDigits:6})}</td><td>${usd(p)}</td><td class="${cls(x.dp)}">${pct(x.dp)}</td><td>${usd(x.value)}</td><td>${tot&&isFinite(x.value)?(x.value/tot*100).toFixed(1)+'%':'–'}</td><td>${x.cost===null||x.cost===undefined?'–':usd(x.cost)}</td><td class="${cls(x.gain)}">${isFinite(x.gain)?sgn(x.gain)+'<span class="nm">'+pct(x.gp)+'</span>':'–'}</td><td>${h.id?`<button data-e="${esc(h.id)}">Edit</button> <button data-d="${esc(h.id)}">Remove</button>`:''}</td></tr>`}).join('')+'</tbody>';
+}
+const svg=$('chart');
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const hs=[...D.history].sort((a,b)=>a.date<b.date?-1:1);
+  if(hs.length<2){svg.innerHTML=`<text x="${W-10}" y="${H-16}" text-anchor="end" fill="#b9a9c6" font-size="14">${hs.length?'Your daily value line starts after your next day of refreshes.':'Refresh prices each day to build your value line.'}</text>`;return}
+  const vs=hs.map(h=>h.value),mn=Math.min(...vs),mx=Math.max(...vs),pad=(mx-mn)*0.15||mx*0.02||1,lo=mn-pad,hi=mx+pad,top=W<600?20:150,bot=34;
+  const X=i=>12+i*(W-24)/(hs.length-1),Y=v=>top+(H-top-bot)*(1-(v-lo)/(hi-lo));
+  const d=hs.map((h,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(h.value).toFixed(1)).join('');const last=hs[hs.length-1];
+  const lbl=s=>new Date(s+'T12:00').toLocaleDateString([], {day:'numeric',month:'short'});
+  svg.innerHTML=`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fa3" stop-opacity=".35"/><stop offset="1" stop-color="#ff8fa3" stop-opacity="0"/></linearGradient></defs>
+  <path d="${d}L${X(hs.length-1)} ${H-bot}L${X(0)} ${H-bot}Z" fill="url(#g)"/><path d="${d}" fill="none" stroke="#ff8fa3" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="${X(hs.length-1)}" cy="${Y(last.value)}" r="5" fill="#fff"/>
+  <line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" stroke="#3a2a42"/>
+  <text x="12" y="${H-10}" fill="#b9a9c6" font-size="13">${lbl(hs[0].date)}</text><text x="${W-12}" y="${H-10}" text-anchor="end" fill="#b9a9c6" font-size="13">${lbl(last.date)}</text>
+  ${W>=520?`<text x="${W-12}" y="${Math.max(top-8,14)}" text-anchor="end" fill="#b9a9c6" font-size="13">High ${esc(usd(mx,0))} · Low ${esc(usd(mn,0))}</text>`:''}`;
+}
+if(window.ResizeObserver)new ResizeObserver(draw).observe($('chartBox'));
+
+/* ---------- price refresh ---------- */
+async function refresh(){
+  const key=getKey();const stocks=[...new Set(D.holdings.filter(h=>h.type==='stock').map(h=>h.symbol))];
+  const coins=[...new Set(D.holdings.filter(h=>h.type==='crypto').map(h=>h.cgId||COINS[h.symbol]||h.symbol.toLowerCase()))];
+  if(!stocks.length&&!coins.length){status('Nothing to price yet.');return}
+  if(!navigator.onLine){status('Offline. Prices will refresh when you are back online.');return}
+  $('refreshBtn').disabled=true;const missing=[];
+  try{
+  if(stocks.length&&!key)status('Add a Finnhub key below to price stocks and ETFs.');
+  if(stocks.length&&key){const gap=stocks.length>50?1100:150;
+    for(let i=0;i<stocks.length;i++){const s=stocks[i];status(`Pricing ${s} (${i+1} of ${stocks.length})…`);
+      const url='https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(s.replace('/','.').replace(/\s+/g,''))+'&token='+encodeURIComponent(key);
+      try{let r=await fetch(url);
+        if(r.status===429){await sleep(2500);r=await fetch(url)}
+        if(r.status===401||r.status===403){status('Finnhub rejected the key. Check it below.');break}
+        const j=await r.json();if(j&&j.c>0)D.prices['stock:'+s]={price:j.c,prev:j.pc,t:now()};else missing.push(s);
+      }catch(e){missing.push(s)}await sleep(gap)}}
+  if(coins.length){status('Pricing crypto…');try{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids='+coins.map(encodeURIComponent).join(','));const j=await r.json();
+    for(const c of coins){if(j[c]&&j[c].usd)D.prices['crypto:'+c]={price:j[c].usd,changePct:j[c].usd_24h_change,t:now()};else missing.push(c)}}catch(e){missing.push('crypto (CoinGecko unreachable)')}}
+  D.lastRefresh=now();
+  const v=D.holdings.reduce((s,h)=>{const x=h.qty*price(h);return s+(isFinite(x)?x:0)},0);
+  D.history=D.history.filter(h=>h.date!==today());D.history.push({date:today(),value:v,t:now()});
+  changed();
+  status(missing.length?`Updated. No live price for ${missing.join(', ')}; using your typed or CSV price.`:'Updated.');
+  }finally{$('refreshBtn').disabled=false}
+}
+
+/* ---------- CSV import ---------- */
+function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);out.push(row)}return out}
+const num=s=>{if(s==null)return NaN;s=String(s).trim();if(!s||/^-+$/.test(s))return NaN;const neg=/^\(.*\)$/.test(s)||/^-/.test(s);const v=parseFloat(s.replace(/[^0-9.]/g,''));return isFinite(v)?(neg?-v:v):NaN};
+function parseHoldings(text){
+  const R=parseCSV(text.replace(/^﻿/,''));let hi=-1,H;
+  for(let i=0;i<R.length;i++){const l=R[i].map(c=>c.trim().toLowerCase());if(l.findIndex(c=>/^(symbol|ticker)\b/.test(c))>=0&&l.findIndex(c=>/^(qty|quantity|shares|position)\b/.test(c))>=0){hi=i;H=l;break}}
+  if(hi<0)return null;
+  const f=re=>H.findIndex(c=>re.test(c));
+  const ix={sym:f(/^(symbol|ticker)\b/),qty:f(/^(qty|quantity|shares|position)\b/),desc:f(/^(description|name|security name)/),avg:f(/(cost price|costbasisprice|avg|average|unit cost|cost\/share|cost per share|price paid)/),
+    cost:H.findIndex(c=>/^(cost basis|costbasismoney|total cost|book cost)/.test(c)&&!/price|per share|\/share/.test(c)),px:f(/^(price|close price|last price|last|mark price|markprice|current price)\b/),mv:f(/(market value|mkt val|^value$|positionvalue)/),asset:f(/(asset category|asset class|security type|assetclass)/)};
+  const sect=R[hi][1]&&R[hi][1].trim()==='Header'?R[hi][0]:null;const out=[];
+  for(let i=hi+1;i<R.length;i++){const r=R[i];if(sect){if(r[0]!==sect)continue;if((r[1]||'').trim()!=='Data')continue}else if(r.length<2)continue;
+    const sym=(r[ix.sym]||'').trim(),as=ix.asset>=0?(r[ix.asset]||'').toLowerCase():'';const mv=num(r[ix.mv]);
+    if(!sym||/total/i.test(sym)||/forex/.test(as))continue;
+    if(/cash/i.test(sym)||/^cash/.test(as)){const cv=isFinite(mv)?mv:num(r[ix.qty]);if(isFinite(cv))out.push({symbol:/cash/i.test(sym)?'CASH':sym.toUpperCase(),name:sym,qty:cv,cost:cv,type:'cash',csvPrice:null});continue}
+    const qty=num(r[ix.qty]);if(!isFinite(qty)||qty===0)continue;
+    let cost=num(r[ix.cost]);if(!isFinite(cost)){const a=num(r[ix.avg]);cost=isFinite(a)?a*qty:null}
+    let px=num(r[ix.px]);if(!isFinite(px)&&isFinite(mv))px=mv/qty;
+    out.push({symbol:sym.toUpperCase(),name:ix.desc>=0?(r[ix.desc]||'').trim():'',qty,cost:isFinite(cost)?Math.abs(cost):null,csvPrice:isFinite(px)?px:null,type:/crypto/.test(as)?'crypto':'stock'})}
+  return out}
+function detectSource(text,fileName){
+  const head=text.slice(0,6000);let broker='',account='';
+  if(/Interactive Brokers|^(Statement|Open Positions|Account Information),Header/m.test(head))broker='Interactive Brokers';
+  else if(/schwab/i.test(head)||/^"?Positions for/im.test(head))broker='Charles Schwab';
+  else if(/coinbase/i.test(head))broker='Coinbase';
+  const m=head.match(/Positions for (?:account )?(.+?) as of/i);if(m)account=m[1].replace(/"/g,'').trim();
+  const ib=head.match(/^Account Information,Data,Account Type,(.+)$/m);if(ib)account=ib[1].replace(/"/g,'').trim();
+  if(!broker)broker=guessBroker(fileName);
+  return{broker,account}}
+function impWarn(){const b=$('impBroker').value.trim(),a=$('impAcct').value.trim()||'Main';const n=D.holdings.filter(h=>hkey(h)===akey(b,a)).length;
+  $('impWarn').textContent=b?(n?`Replaces the ${n} holding${n>1?'s':''} currently in ${akey(b,a)}. Other accounts are not touched.`:`Creates a new account: ${akey(b,a)}.`):'Choose the broker and give this account a name.'}
+$('importBtn').onclick=()=>$('csvFile').click();
+$('csvFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const text=await file.text();const list=parseHoldings(text);
+  if(!list||!list.length){status(`Couldn't find a Symbol and Quantity table in ${file.name}.`);return}
+  const src=detectSource(text,file.name);
+  pending=list;$('importPanel').hidden=false;$('impTitle').textContent='Import '+file.name;$('impInfo').textContent=`Found ${list.length} position${list.length>1?'s':''}: ${list.slice(0,6).map(x=>x.symbol).join(', ')}${list.length>6?'…':''}`;
+  $('impBroker').value=src.broker;$('impAcct').value=src.account||'';$('impCrypto').checked=list.every(x=>x.type==='crypto');impWarn();
+  (src.broker?$('impAcct'):$('impBroker')).focus();$('importPanel').scrollIntoView({block:'center'})};
+$('impBroker').oninput=impWarn;$('impAcct').oninput=impWarn;
+$('impCancel').onclick=()=>{pending=null;$('importPanel').hidden=true};
+$('impGo').onclick=()=>{const b=$('impBroker').value.trim(),a=$('impAcct').value.trim()||'Main';if(!b){$('impBroker').focus();return}if(!pending)return;const cr=$('impCrypto').checked;
+  const k=akey(b,a),t=now();
+  D.holdings=D.holdings.filter(h=>hkey(h)!==k).concat(pending.map(p=>({id:uid(),broker:b,account:a,symbol:p.symbol,name:p.name||'',qty:p.qty,cost:p.cost,type:cr&&p.type!=='cash'?'crypto':p.type,manualPrice:null,csvPrice:p.csvPrice??null,cgId:null,updatedAt:t})));
+  D.replaced[k]=t;pending=null;$('importPanel').hidden=true;changed();status(`Imported into ${k}.`);if(getKey()||cr)refresh()};
+
+/* ---------- manual add / edit / remove ---------- */
+function fill(h){$('fId').value=h?h.id:'';$('fSym').value=h?h.symbol:'';$('fBroker').value=h?h.broker:'';$('fAcct').value=h?h.account:'';$('fQty').value=h?h.qty:'';$('fCost').value=h&&h.cost!=null?h.cost:'';$('fType').value=h?h.type:'stock';$('fPrice').value=h&&h.manualPrice!=null?h.manualPrice:'';$('fCg').value=h&&h.cgId||'';$('formTitle').textContent=h?'Edit '+h.symbol:'Add a holding';syncType()}
+function syncType(){$('cgWrap').hidden=$('fType').value!=='crypto'}
+$('fType').onchange=syncType;$('clearH').onclick=()=>fill(null);
+$('saveH').onclick=()=>{const sym=$('fSym').value.trim().toUpperCase(),qty=parseFloat($('fQty').value);if(!sym||!isFinite(qty)){status('A holding needs a symbol and a quantity.');return}
+  const h={id:$('fId').value||uid(),symbol:sym,broker:$('fBroker').value.trim()||'Other',account:$('fAcct').value.trim()||'Main',qty,cost:$('fCost').value===''?null:parseFloat($('fCost').value),type:$('fType').value,manualPrice:$('fPrice').value===''?null:parseFloat($('fPrice').value),cgId:$('fCg').value.trim().toLowerCase()||null,updatedAt:now()};
+  const i=D.holdings.findIndex(x=>x.id===h.id);if(i>=0)D.holdings[i]={...D.holdings[i],...h};else D.holdings.push({name:'',csvPrice:null,...h});fill(null);changed();status('Saved '+sym+'.')};
+$('tbl').onclick=e=>{const th=e.target.closest('th');if(th&&th.dataset.k){if(sortKey===th.dataset.k)sortDir*=-1;else{sortKey=th.dataset.k;sortDir=/symbol|account/.test(sortKey)?1:-1}render();return}
+  const ed=e.target.dataset.e,dl=e.target.dataset.d;if(ed){fill(D.holdings.find(h=>h.id===ed));$('hForm').scrollIntoView({block:'center'})}
+  if(dl){const i=D.holdings.findIndex(h=>h.id===dl);if(i<0)return;const h=D.holdings[i];lastDel={h,i};D.holdings.splice(i,1);D.deleted[h.id]=now();changed();
+    toast('Removed '+h.symbol,()=>{if(!lastDel)return;const r={...lastDel.h,updatedAt:now()};delete D.deleted[r.id];D.holdings.splice(Math.min(lastDel.i,D.holdings.length),0,r);lastDel=null;changed()})}};
+function toast(t,undo){const el=$('toast');el.innerHTML=`<span>${esc(t)}</span>${undo?'<button id="undo">Undo</button>':''}`;el.hidden=false;if(undo)$('undo').onclick=()=>{undo();el.hidden=true};clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,6000)}
+$('acctFilter').onchange=render;$('groupChk').onchange=render;$('refreshBtn').onclick=refresh;
+$('apiKey').value=getKey();$('saveKey').onclick=()=>{try{localStorage.setItem(LS_KEY,$('apiKey').value.trim())}catch(e){}status('Key saved on this device only.');refresh()};
+
+/* ---------- backup / restore / sample / erase ---------- */
+$('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='portfolio-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
+$('restoreBtn').onclick=()=>$('restoreFile').click();
+function replaceAll(nd){const t=now();nd.holdings.forEach(h=>h.updatedAt=t);nd.history.forEach(x=>x.t=t);nd.deleted={};nd.replaced={};nd.resetAt=t;D=nd;changed()}
+$('restoreFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.holdings))throw 0;replaceAll(normalize(d));status('Backup restored.')}catch(x){status('That file is not a backup from this page.')}};
+$('sample').onclick=()=>{if(D.holdings.length&&!$('sample').dataset.ok){$('sample').dataset.ok=1;$('sample').textContent='Click again to replace your data';return}
+  const D_=n=>{const x=new Date();x.setDate(x.getDate()-n);return ymd(x)};
+  const nd=blankDoc();nd.holdings=[['AAPL','Charles Schwab','Brokerage',40,6200,232],['VOO','Charles Schwab','Roth IRA',25,11000,560],['MSFT','Interactive Brokers','Individual',15,5400,445],['NVDA','Interactive Brokers','Individual',30,2900,138],['BTC','Coinbase','Main',0.12,6500,98000,'crypto'],['CASH','Charles Schwab','Brokerage',2500,2500,1,'cash']]
+    .map(([s,b,a,q,c,p,t])=>({id:uid(),broker:b,account:a,symbol:s,name:'',qty:q,cost:c,csvPrice:p,manualPrice:null,cgId:null,type:t||'stock',updatedAt:0}));
+  nd.history=[...Array(20)].map((_,i)=>({date:D_(19-i),value:Math.round(47000+i*180+Math.sin(i)*900),t:0}));
+  $('sample').textContent='Load sample data';delete $('sample').dataset.ok;replaceAll(nd);status('Sample data loaded; it is made up. Erase it before importing your own.')};
+$('wipe').onclick=()=>{if(!$('wipe').dataset.ok){$('wipe').dataset.ok=1;$('wipe').textContent=account?'Click again to erase here and in OneDrive':'Click again to erase';return}
+  delete $('wipe').dataset.ok;$('wipe').textContent='Erase everything';const nd=blankDoc();nd.resetAt=now();D=nd;changed();status('Erased.')};
+
+/* =====================================================================
+   OneDrive sync (Microsoft Graph, app folder only)
+   ===================================================================== */
+let pca=null,account=null,syncTimer=null,retryTimer=null,syncing=false,again=false,lastPullAt=0,syncState='idle',syncMsg='';
+const isStandalone=()=>navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+const deviceName=()=>/iPhone|iPad/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android':'PC';
+
+function setSync(state,msg){syncState=state;syncMsg=msg||'';renderSync()}
+function renderSync(){
+  if(!$('syncText'))return;
+  const who=account?account.username:(SY.user||'');let text='',b=[],dot='';
+  const B=(act,label,pri)=>`<button data-act="${act}"${pri?' class="pri"':''}>${label}</button>`;
+  switch(syncState){
+    case 'config':text='OneDrive sync is off: set MS_CLIENT_ID and MS_REDIRECT_URI at the top of the file. Data is saved on this device only.';break;
+    case 'nolib':text='The Microsoft sign-in library could not load (offline?). Your data is saved on this device.';b=[B('reload','Try again')];dot='bad';break;
+    case 'signedout':text='Not signed in. Your data is saved on this device only.';b=[B('signin','Sign in with Microsoft',true)];break;
+    case 'busy':text=`Syncing with OneDrive${who?' · '+esc(who):''}…`;dot='busy';break;
+    case 'ok':text=`OneDrive · ${esc(who)} · synced ${fmtTime(SY.lastSync)}${SY.dirty?' · changes waiting':''}`;b=[B('sync','Sync now'),B('signout','Sign out')];dot=SY.dirty?'busy':'ok';break;
+    case 'offline':text=`Offline${who?' · '+esc(who):''}. Changes are saved on this device and will sync when you are back online. Last synced ${fmtTime(SY.lastSync)}.`;b=[B('sync','Sync now'),B('signout','Sign out')];dot='busy';break;
+    case 'reauth':text=`Your Microsoft sign-in${who?' for '+esc(who):''} needs renewing. Changes are kept on this device until then.`;b=[B('reconnect','Reconnect',true),B('signout','Sign out')];dot='bad';break;
+    case 'stuck':text='Microsoft sign-in did not finish.'+(isStandalone()?' If this keeps happening in the home-screen app, delete its icon, open the site in Safari and add it again with "Open as Web App" turned off; it then opens in Safari, where sign-in is most reliable.':'')+(syncMsg?' ('+esc(syncMsg)+')':'');b=[B('signin','Try again',true)];dot='bad';break;
+    case 'error':text=`Sync error: ${esc(syncMsg)}. Your data is safe on this device. Last synced ${fmtTime(SY.lastSync)}.`;b=[B('sync','Retry'),B('signout','Sign out')];dot='bad';break;
+    default:text='Starting…'}
+  $('syncText').innerHTML=text;$('syncBtns').innerHTML=b.join('');$('syncDot').className='dot '+dot}
+$('syncBtns').onclick=e=>{const a=e.target.closest('button');if(!a)return;const act=a.dataset.act;
+  if(act==='signin')signIn();else if(act==='signout')signOut();else if(act==='sync')syncNow('manual');else if(act==='reconnect')reconnect();else if(act==='reload')location.reload()};
+
+function ask(title,html,buttons){return new Promise(res=>{const d=$('dlg');$('dlgT').textContent=title;$('dlgB').innerHTML=html;
+  $('dlgA').innerHTML=buttons.map((b,i)=>`<button data-i="${i}"${b.pri?' class="pri"':''}>${esc(b.label)}</button>`).join('');
+  $('dlgA').onclick=e=>{const btn=e.target.closest('button');if(!btn)return;d.close();res(buttons[+btn.dataset.i].value)};
+  d.oncancel=e=>e.preventDefault();d.showModal()})}
+
+function clearInteraction(){for(const st of [window.sessionStorage,window.localStorage]){try{for(const k of Object.keys(st))if(/interaction[._-]?status/i.test(k))st.removeItem(k)}catch(e){}}}
+function markPending(){try{localStorage.setItem(LS_PENDING,String(now()))}catch(e){}}
+const isInteraction=e=>(window.msal&&msal.InteractionRequiredAuthError&&e instanceof msal.InteractionRequiredAuthError)||
+  /interaction_required|login_required|consent_required|no_tokens_found|invalid_grant|monitor_window_timeout|timed_out|no_account|refresh_token|bad_token|token_renewal|user_null/i.test(String((e&&(e.errorCode||e.message))||''));
+
+async function signIn(){if(!pca)return;clearInteraction();markPending();
+  try{await pca.loginRedirect({scopes:SCOPES,prompt:'select_account',redirectUri:MS_REDIRECT_URI})}catch(e){setSync('stuck',e.errorCode||e.message)}}
+async function reconnect(){if(!pca)return;clearInteraction();markPending();try{localStorage.setItem(LS_AUTO,String(now()))}catch(e){}
+  try{if(account)await pca.acquireTokenRedirect({scopes:SCOPES,account,redirectUri:MS_REDIRECT_URI});
+    else await pca.loginRedirect({scopes:SCOPES,loginHint:SY.user||undefined,redirectUri:MS_REDIRECT_URI})}
+  catch(e){setSync('reauth')}}
+function autoReconnectOK(reason){return (reason==='open'||reason==='visible')&&navigator.onLine&&now()-(+localStorage.getItem(LS_AUTO)||0)>3*60e3}
+async function signOut(){
+  const ok=await ask('Sign out of OneDrive?','<p>Your portfolio stays on this device and in OneDrive. Changes made while signed out stay on this device. Next time you sign in you will be asked which copy to keep if both have data.</p>',[{label:'Sign out',value:true,pri:true},{label:'Cancel',value:false}]);
+  if(!ok)return;const acc=account;account=null;clearTimeout(syncTimer);clearTimeout(retryTimer);
+  SY.linked=false;SY.eTag=null;SY.homeId=null;SY.user=null;saveSync();
+  try{await pca.logoutRedirect({account:acc,onRedirectNavigate:()=>false})}catch(e){}
+  setSync('signedout')}
+
+async function getToken(){
+  if(!account)throw Object.assign(new Error('not signed in'),{code:'reauth'});
+  try{return (await pca.acquireTokenSilent({scopes:SCOPES,account})).accessToken}
+  catch(e){if(isInteraction(e))throw Object.assign(new Error('sign-in expired'),{code:'reauth'});throw e}}
+async function gfetch(url,opt={}){const tok=await getToken();
+  const r=await fetch(url,{...opt,cache:'no-store',headers:{...(opt.headers||{}),Authorization:'Bearer '+tok}});
+  if(r.status===401)throw Object.assign(new Error('sign-in expired'),{code:'reauth'});return r}
+async function httpErr(r){let m='';try{const j=await r.json();m=j.error&&(j.error.message||j.error.code)||''}catch(e){}
+  return Object.assign(new Error(`OneDrive answered ${r.status}${m?': '+m:''}`),{status:r.status})}
+async function pull(){
+  const r=await gfetch(GURL);if(r.status===404)return{missing:true};if(!r.ok)throw await httpErr(r);
+  const meta=await r.json();const dl=meta['@microsoft.graph.downloadUrl'];
+  const c=dl?await fetch(dl,{cache:'no-store'}):await gfetch(GURL+':/content');if(!c.ok)throw await httpErr(c);
+  let doc;try{doc=JSON.parse(await c.text())}catch(e){throw new Error(FILE_NAME+' in OneDrive is not valid JSON; fix or delete it in OneDrive > Apps')}
+  return{eTag:meta.eTag,doc}}
+async function push(eTag){
+  const body=JSON.stringify({...D,savedAt:new Date().toISOString(),savedBy:deviceName()});
+  const h={'Content-Type':'application/json'};if(eTag)h['If-Match']=eTag;
+  const r=await gfetch(GURL+':/content'+(eTag?'':'?@microsoft.graph.conflictBehavior=fail'),{method:'PUT',headers:h,body});
+  if(r.status===412||r.status===409)return{conflict:true};if(!r.ok)throw await httpErr(r);
+  return{eTag:(await r.json()).eTag}}
+function finish(eTag,s){SY.eTag=eTag;SY.lastSync=now();SY.dirty=seq!==s;saveSync();setSync('ok')}
+function scheduleSync(ms=1500){clearTimeout(syncTimer);if(pca&&account)syncTimer=setTimeout(()=>syncNow('change'),ms)}
+
+async function firstLink(remote){
+  const localHas=D.holdings.length||D.history.length;
+  if(remote.missing){const s=seq,r=await push(null);return r.conflict?'retry':{eTag:r.eTag,s}}
+  const rd=normalize(remote.doc),remoteHas=rd.holdings.length||rd.history.length;
+  let choice;
+  if(!localHas||sameDoc(D,rd))choice='remote';else if(!remoteHas)choice='local';
+  else choice=await ask('Which portfolio should this device use?',`<p>OneDrive already has a portfolio: ${rd.holdings.length} holdings and ${rd.history.length} days of history. This device also has one: ${D.holdings.length} holdings and ${D.history.length} days.</p><p>Merging keeps every holding from both and the newer value for anything in both.</p>`,
+    [{label:'Use the OneDrive copy',value:'remote',pri:true},{label:"Use this device's copy",value:'local'},{label:'Merge both',value:'merge'}]);
+  if(choice==='remote'){D=rd;saveLocal();render();return{eTag:remote.eTag,s:seq}}
+  if(choice==='merge')D=mergeDocs(D,rd,Infinity).doc;
+  else{const t=now();D.holdings.forEach(h=>h.updatedAt=t);D.history.forEach(x=>x.t=t);D.deleted={};D.replaced={};D.resetAt=t} // this copy wins on every device
+  saveLocal();render();const s=seq,r=await push(remote.eTag);return r.conflict?'retry':{eTag:r.eTag,s}}
+async function askConflicts(list){
+  const f=h=>`${h.qty.toLocaleString('en-US',{maximumFractionDigits:6})} units${h.cost!=null?', cost '+usd(h.cost):''}${h.manualPrice!=null?', price '+usd(h.manualPrice):''} (${esc(h.broker)} · ${esc(h.account)})`;
+  return ask('Edited on both devices',`<p>These holdings were changed here and on your other device since the last sync:</p><ul>${list.map(c=>`<li><b>${esc(c.l.symbol)}</b>: here ${f(c.l)}; other device ${f(c.r)}</li>`).join('')}</ul><p>Everything else merges automatically.</p>`,
+    [{label:"Keep this device's edits",value:'local',pri:true},{label:"Keep the other device's edits",value:'remote'}])}
+
+async function syncNow(reason){
+  if(!pca||!account||IN_FRAME)return;
+  if(!navigator.onLine){setSync('offline');return}
+  if(syncing){again=true;return}
+  syncing=true;clearTimeout(retryTimer);setSync('busy');
+  try{let done=false;
+    for(let i=0;i<4&&!done;i++){
+      const remote=await pull();lastPullAt=now();
+      if(!SY.linked||SY.homeId!==account.homeAccountId){
+        const r=await firstLink(remote);if(r==='retry')continue;
+        SY.linked=true;SY.homeId=account.homeAccountId;SY.user=account.username;finish(r.eTag,r.s);done=true;break}
+      if(remote.missing){const s=seq,r=await push(null);if(r.conflict)continue;finish(r.eTag,s);done=true;break}   // file was deleted in OneDrive: re-create it
+      if(remote.eTag===SY.eTag){if(!SY.dirty){finish(SY.eTag,seq);done=true;break}
+        const s=seq,r=await push(SY.eTag);if(r.conflict)continue;finish(r.eTag,s);done=true;break}
+      const rd=normalize(remote.doc),hadLocal=SY.dirty,since=hadLocal?SY.lastSync:Infinity;
+      let m=mergeDocs(D,rd,since,null);
+      if(m.conflicts.length){const pref=await askConflicts(m.conflicts);m=mergeDocs(D,rd,since,pref)}  // re-merge with D as it is now
+      D=m.doc;saveLocal();render();
+      if(sameDoc(D,rd)){finish(remote.eTag,seq);done=true;break}
+      const s=seq,r=await push(remote.eTag);if(r.conflict)continue;
+      finish(r.eTag,s);done=true;if(hadLocal)toast('Merged with changes from your other device.')}
+    if(!done)throw new Error('OneDrive kept changing during sync; retrying shortly')}
+  catch(e){syncFail(e,reason)}
+  finally{syncing=false;if(again){again=false;scheduleSync(300)}}}
+function syncFail(e,reason){
+  if(e&&e.code==='reauth'){if(autoReconnectOK(reason)){reconnect();return}setSync('reauth');return}
+  if(!navigator.onLine||e instanceof TypeError){setSync('offline');return}
+  setSync('error',e&&e.message||String(e));
+  const wait=e&&(e.status===429||e.status>=500)?120e3:60e3;retryTimer=setTimeout(()=>syncNow('retry'),wait)}
+
+async function initAuth(){
+  if(!MS_CLIENT_ID||/PASTE/i.test(MS_CLIENT_ID)||/YOUR-/i.test(MS_REDIRECT_URI)){setSync('config');return}
+  if(!window.msal){setSync('nolib');return}
+  try{pca=new msal.PublicClientApplication({
+      auth:{clientId:MS_CLIENT_ID,authority:AUTHORITY,redirectUri:MS_REDIRECT_URI,postLogoutRedirectUri:MS_REDIRECT_URI,navigateToLoginRequestUrl:false},
+      cache:{cacheLocation:'localStorage',temporaryCacheLocation:'localStorage'}});
+    await pca.initialize()}
+  catch(e){pca=null;setSync('error','sign-in setup failed: '+(e.errorCode||e.message));return}
+  let res=null,err=null;try{res=await pca.handleRedirectPromise()}catch(e){err=e}
+  const pend=+localStorage.getItem(LS_PENDING)||0;localStorage.removeItem(LS_PENDING);
+  account=(res&&res.account)||pca.getActiveAccount()||pca.getAllAccounts()[0]||null;
+  if(account)pca.setActiveAccount(account);
+  if(!account){
+    if(err||(pend&&now()-pend<10*60e3)){setSync('stuck',err&&(err.errorCode||err.message));return}
+    if(SY.linked&&SY.user){if(autoReconnectOK('open')){reconnect();return}setSync('reauth');return} // tokens were cleared: renew
+    setSync('signedout');return}
+  if(SY.homeId&&SY.homeId!==account.homeAccountId)SY.linked=false;
+  await syncNow('open')}
+
+window.addEventListener('online',()=>{if(account)syncNow('online')});
+window.addEventListener('offline',()=>{if(account)setSync('offline')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&account&&now()-lastPullAt>20e3)syncNow('visible')});
+
+/* ---------- start ---------- */
+if(IN_FRAME){document.documentElement.style.display='none'}
+else{
+  fill(null);render();renderSync();
+  (async()=>{try{await initAuth()}catch(e){setSync('error',e.message)}
+    if(getKey()&&D.holdings.length&&now()-D.lastRefresh>15*60e3&&document.visibilityState!=='hidden')refresh()})();
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
