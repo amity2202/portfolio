@@ -201,7 +201,7 @@ dialog ul{padding-left:18px;margin:8px 0}
     <h2>Price source</h2>
     <label>Finnhub API key (stock and ETF prices)<input id="apiKey" type="password" autocomplete="off" placeholder="paste your free key"></label>
     <p class="mute" style="font-size:14px">Get a free key at <a href="https://finnhub.io/register" style="color:var(--rose)">finnhub.io</a> (finnhub.io/register). The key stays on this device only; it is never sent to OneDrive, so enter it once on each device. Crypto prices come from CoinGecko and need no key. Anything a source can't price falls back to the price you type for it, or the price in your CSV.</p>
-    <div class="row"><button id="saveKey">Save key</button></div>
+    <div class="row" style="align-items:center"><button id="saveKey">Save key</button><span id="keyMsg" role="status" aria-live="polite" style="font-size:14px;flex:1 1 220px"></span></div>
     <details><summary>How to export from your brokers</summary>
       <p class="mute" style="font-size:14px">Charles Schwab: open Positions for an account and use the export button to download a CSV.<br>Interactive Brokers: run an Activity statement (or a Flex Query with Open Positions) in CSV format.<br>Any other broker: any CSV with a Symbol column and a Quantity column works. Cost basis, price and market value columns are picked up when present.<br>Import one CSV per account and give each a broker and an account name (for example Charles Schwab · Roth IRA). Re-import an account after you trade; it replaces only that broker account.</p>
     </details>
@@ -242,6 +242,7 @@ const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return n
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const getKey=()=>{try{return localStorage.getItem(LS_KEY)||''}catch(e){return ''}};
 const status=t=>{$('status').textContent=t};
+const keyMsg=(t,bad)=>{const el=$('keyMsg');el.textContent=t;el.className=bad?'down':'up'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- data model ----------
@@ -424,6 +425,7 @@ async function refresh(){
   const v=D.holdings.reduce((s,h)=>{const x=h.qty*price(h);return s+(isFinite(x)?x:0)},0);
   D.history=D.history.filter(h=>h.date!==today());D.history.push({date:today(),value:v,t:now()});
   changed();
+  if(keyIssue)keyMsg(keyIssue,true);else if(D.holdings.some(h=>h.type==='stock'))keyMsg('Stock prices updated '+fmtTime(now())+'.');
   status([keyIssue,missing.length?`No live price for ${missing.join(', ')}; using your typed or CSV price.`:'',!keyIssue&&!missing.length?'Updated.':''].filter(Boolean).join(' '));
   }finally{$('refreshBtn').disabled=false}
 }
@@ -496,12 +498,13 @@ $('tbl').onclick=e=>{const th=e.target.closest('th');if(th&&th.dataset.k){if(sor
 function toast(t,undo){const el=$('toast');el.innerHTML=`<span>${esc(t)}</span>${undo?'<button id="undo">Undo</button>':''}`;el.hidden=false;if(undo)$('undo').onclick=()=>{undo();el.hidden=true};clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,6000)}
 $('acctFilter').onchange=render;$('groupChk').onchange=render;$('refreshBtn').onclick=refresh;
 $('apiKey').value=getKey();$('saveKey').onclick=async()=>{const k=$('apiKey').value.trim();try{localStorage.setItem(LS_KEY,k)}catch(e){}
-  if(!k){status('Key removed from this device.');return}
-  status('Checking the key with Finnhub…');
+  if(!k){status('Key removed from this device.');keyMsg('Key removed from this device.');return}
+  status('Checking the key with Finnhub…');keyMsg('Checking the key with Finnhub…');$('saveKey').disabled=true;
   try{const r=await fetch('https://finnhub.io/api/v1/quote?symbol=AAPL&token='+encodeURIComponent(k));let j={};try{j=await r.json()}catch(e){}
-    if(r.ok&&j.c>0){status(`Key works (AAPL ${usd(j.c)}). Saved on this device only. Refreshing prices…`);await sleep(1200);refresh()}
-    else status(`Key saved, but Finnhub refused it (${r.status}${j.error?': '+j.error:''}). Copy the "API key" from finnhub.io/dashboard and save again.`)}
-  catch(e){status('Key saved, but Finnhub could not be reached to check it.')}};
+    if(r.ok&&j.c>0){const m=`Key works (AAPL ${usd(j.c)}). Saved on this device only. Refreshing prices…`;status(m);keyMsg(m);$('saveKey').disabled=false;await sleep(1200);refresh()}
+    else{const m=`Key saved, but Finnhub refused it (${r.status}${j.error?': '+j.error:''}). Copy the "API key" from finnhub.io/dashboard and save again.`;status(m);keyMsg(m,true)}}
+  catch(e){const m='Key saved, but Finnhub could not be reached to check it.';status(m);keyMsg(m,true)}
+  finally{$('saveKey').disabled=false}};
 
 /* ---------- backup / restore / sample / erase ---------- */
 $('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='portfolio-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
