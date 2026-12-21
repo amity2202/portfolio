@@ -264,7 +264,7 @@ function splitName(name){name=String(name||'').trim();const b=guessBroker(name);
 const numOrNull=v=>v===null||v===undefined||v===''||!isFinite(+v)?null:+v;
 function normalize(d){
   const o=blankDoc();if(!d||typeof d!=='object')return o;const t0=now();
-  o.resetAt=+d.resetAt||0;o.lastRefresh=+d.lastRefresh||0;
+  o.resetAt=+d.resetAt||0;o.lastRefresh=+d.lastRefresh||0;o.unpriced=Array.isArray(d.unpriced)?d.unpriced.map(String):[];
   o.deleted=d.deleted&&typeof d.deleted==='object'?{...d.deleted}:{};
   o.replaced=d.replaced&&typeof d.replaced==='object'?{...d.replaced}:{};
   o.prices=d.prices&&typeof d.prices==='object'?{...d.prices}:{};
@@ -286,7 +286,7 @@ function normalize(d){
 const hFields=h=>JSON.stringify([h.broker,h.account,h.symbol,h.name,h.qty,h.cost,h.type,h.manualPrice,h.csvPrice,h.cgId]);
 function mergeDocs(L,R,since,pref){
   const o=blankDoc(),conflicts=[];
-  o.resetAt=Math.max(L.resetAt||0,R.resetAt||0);o.lastRefresh=Math.max(L.lastRefresh||0,R.lastRefresh||0);
+  o.resetAt=Math.max(L.resetAt||0,R.resetAt||0);o.lastRefresh=Math.max(L.lastRefresh||0,R.lastRefresh||0);o.unpriced=((L.lastRefresh||0)>=(R.lastRefresh||0)?L.unpriced:R.unpriced)||[];
   const cut=now()-120*864e5;
   for(const src of [R.deleted,L.deleted])for(const[k,v]of Object.entries(src||{}))if(v>=cut&&v>(o.deleted[k]||0))o.deleted[k]=v;
   for(const src of [R.replaced,L.replaced])for(const[k,v]of Object.entries(src||{}))if(v>(o.replaced[k]||0))o.replaced[k]=v;
@@ -322,9 +322,9 @@ let sortKey='value',sortDir=-1,pending=null,lastDel=null;
 const pkey=h=>h.type+':'+(h.type==='crypto'?(h.cgId||COINS[h.symbol]||h.symbol.toLowerCase()):h.symbol);
 /* Cash and cash-like holdings: cash rows, plus US money market funds (5-letter tickers ending in XX, e.g. SWVXX, SPAXX). */
 const cashKind=h=>h.type==='cash'?'cash':(h.type!=='crypto'&&/^[A-Z]{3}XX$/.test(h.symbol)?'mmf':null);
-function price(h){if(h.type==='cash')return 1;const p=D.prices[pkey(h)];if((h.type==='stock'||h.type==='crypto')&&p&&p.price>0)return p.price;if(h.manualPrice!==null&&isFinite(h.manualPrice))return h.manualPrice;return h.csvPrice!==null&&isFinite(h.csvPrice)?h.csvPrice:NaN}
-function priced(h){if(h.type==='cash')return true;const p=D.prices[pkey(h)];return !!(p&&p.price>0&&(h.type==='stock'||h.type==='crypto'))}
-function dayPct(h){const p=D.prices[pkey(h)];if(h.type==='cash'||!priced(h))return NaN;if(h.type==='stock')return p.prev>0?(p.price-p.prev)/p.prev*100:NaN;return p.changePct}
+function price(h){if(h.type==='cash')return 1;const p=D.prices[pkey(h)];if((h.type==='stock'||h.type==='crypto')&&p&&p.price>0)return p.price;if(h.manualPrice!==null&&isFinite(h.manualPrice))return h.manualPrice;if(h.csvPrice!==null&&isFinite(h.csvPrice))return h.csvPrice;return cashKind(h)==='mmf'?1:NaN}
+function priced(h){if(h.type==='cash'||cashKind(h))return true;const p=D.prices[pkey(h)];return !!(p&&p.price>0&&(h.type==='stock'||h.type==='crypto'))}
+function dayPct(h){const p=D.prices[pkey(h)];if(h.type==='cash'||cashKind(h)||!p||!priced(h))return NaN;if(h.type==='stock')return p.prev>0?(p.price-p.prev)/p.prev*100:NaN;return p.changePct}
 function dayChg(h){const v=h.qty*price(h),d=dayPct(h);return isFinite(d)&&isFinite(v)?v-v/(1+d/100):0}
 
 /* ---------- rendering ---------- */
@@ -382,7 +382,7 @@ function renderTable(list){
   const val=(x,k)=>k==='symbol'?x.h.symbol:k==='account'?x.acct+' '+x.acctSub:k==='qty'?x.h.qty:k==='price'?price(x.h):k==='w'?x.value:x[k];
   list.sort((a,b)=>{const ca=cashKind(a.h)?0:1,cb=cashKind(b.h)?0:1;if(ca!==cb)return ca-cb;const A=val(a,sortKey),B=val(b,sortKey);if(typeof A==='string')return A.localeCompare(B)*sortDir;return((isFinite(A)?A:-Infinity)-(isFinite(B)?B:-Infinity))*sortDir});
   $('tbl').innerHTML=`<thead><tr>${cols.map(([k,l])=>`<th data-k="${k}">${l}${k&&k===sortKey?(sortDir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+list.map((x,i)=>{const h=x.h,p=price(h),ck=cashKind(h),sep=ck&&i<list.length-1&&!cashKind(list[i+1].h)?'<tr class="sep"><td colspan="10"></td></tr>':'';const miss=!priced(h)&&h.type!=='cash'&&h.type!=='manual'&&D.lastRefresh;
-    return `<tr${ck?' class="cashrow"':''}><td><b>${esc(h.symbol)}</b>${ck?`<span class="ctag">${ck==='cash'?'Cash':'Money market'}</span>`:''}${h.name?`<span class="nm">${esc(h.name)}</span>`:''}${miss?'<span class="miss">no live price</span>':''}</td><td${x.title?` title="${esc(x.title)}"`:''}>${esc(x.acct)}<span class="nm">${esc(x.acctSub)}</span></td><td>${h.qty.toLocaleString('en-US',{maximumFractionDigits:6})}</td><td>${usd(p)}</td><td class="${cls(x.dp)}">${pct(x.dp)}</td><td>${usd(x.value)}</td><td>${tot&&isFinite(x.value)?(x.value/tot*100).toFixed(1)+'%':'–'}</td><td>${x.cost===null||x.cost===undefined?'–':usd(x.cost)}</td><td class="${cls(x.gain)}">${isFinite(x.gain)?sgn(x.gain)+'<span class="nm">'+pct(x.gp)+'</span>':'–'}</td><td>${h.id?`<button data-e="${esc(h.id)}">Edit</button> <button data-d="${esc(h.id)}">Remove</button>`:''}</td></tr>${sep}`}).join('')+'</tbody>';
+    return `<tr${ck?' class="cashrow"':''}><td><b>${esc(h.symbol)}</b>${ck?`<span class="ctag">${ck==='cash'?'Cash':'Money market'}</span>`:''}${h.name?`<span class="nm">${esc(h.name)}</span>`:''}${miss?`<span class="miss">${(D.unpriced||[]).includes(h.symbol)?'not on Finnhub free plan':'no live price'}</span>`:''}</td><td${x.title?` title="${esc(x.title)}"`:''}>${esc(x.acct)}<span class="nm">${esc(x.acctSub)}</span></td><td>${h.qty.toLocaleString('en-US',{maximumFractionDigits:6})}</td><td>${usd(p)}</td><td class="${cls(x.dp)}">${pct(x.dp)}</td><td>${usd(x.value)}</td><td>${tot&&isFinite(x.value)?(x.value/tot*100).toFixed(1)+'%':'–'}</td><td>${x.cost===null||x.cost===undefined?'–':usd(x.cost)}</td><td class="${cls(x.gain)}">${isFinite(x.gain)?sgn(x.gain)+'<span class="nm">'+pct(x.gp)+'</span>':'–'}</td><td>${h.id?`<button data-e="${esc(h.id)}">Edit</button> <button data-d="${esc(h.id)}">Remove</button>`:''}</td></tr>${sep}`}).join('')+'</tbody>';
 }
 const svg=$('chart');
 function draw(){
@@ -403,11 +403,11 @@ if(window.ResizeObserver)new ResizeObserver(draw).observe($('chartBox'));
 
 /* ---------- price refresh ---------- */
 async function refresh(){
-  const key=getKey();const stocks=[...new Set(D.holdings.filter(h=>h.type==='stock').map(h=>h.symbol))];
+  const key=getKey();const stocks=[...new Set(D.holdings.filter(h=>h.type==='stock'&&!cashKind(h)).map(h=>h.symbol))];
   const coins=[...new Set(D.holdings.filter(h=>h.type==='crypto').map(h=>h.cgId||COINS[h.symbol]||h.symbol.toLowerCase()))];
   if(!stocks.length&&!coins.length){status('Nothing to price yet.');return}
   if(!navigator.onLine){status('Offline. Prices will refresh when you are back online.');return}
-  $('refreshBtn').disabled=true;const missing=[];let keyIssue='';
+  $('refreshBtn').disabled=true;const missing=[],notFree=[];let keyIssue='';
   try{
   if(stocks.length&&!key)keyIssue='Stocks and ETFs were not priced: there is no Finnhub key on this device (each device, including the iPhone home-screen app, needs its own).';
   if(stocks.length&&key){const gap=stocks.length>50?1100:150;
@@ -415,18 +415,20 @@ async function refresh(){
       const url='https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(s.replace('/','.').replace(/\s+/g,''))+'&token='+encodeURIComponent(key);
       try{let r=await fetch(url);
         if(r.status===429){await sleep(2500);r=await fetch(url)}
-        if(r.status===401||r.status===403){let m='';try{m=(await r.json()).error||''}catch(e){}keyIssue=`Stocks and ETFs were not priced: Finnhub refused the key (${r.status}${m?': '+m:''}). Check the key below.`;break}
+        if(r.status===401){let m='';try{m=(await r.json()).error||''}catch(e){}keyIssue=`Stocks and ETFs were not priced: Finnhub refused the key (401${m?': '+m:''}). Check the key below.`;break}
+        if(r.status===403){notFree.push(s);await sleep(gap);continue}
         if(r.status===429){keyIssue='Finnhub rate limit reached; some stocks were not priced. Try again in a minute.';break}
         const j=await r.json();if(j&&j.c>0)D.prices['stock:'+s]={price:j.c,prev:j.pc,t:now()};else missing.push(s);
       }catch(e){missing.push(s);if(i===0){keyIssue='Could not reach Finnhub from this browser; stocks were not priced.';break}}await sleep(gap)}}
   if(coins.length){status('Pricing crypto…');try{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids='+coins.map(encodeURIComponent).join(','));const j=await r.json();
     for(const c of coins){if(j[c]&&j[c].usd)D.prices['crypto:'+c]={price:j[c].usd,changePct:j[c].usd_24h_change,t:now()};else missing.push(c)}}catch(e){missing.push('crypto (CoinGecko unreachable)')}}
-  D.lastRefresh=now();
+  D.lastRefresh=now();if(stocks.length&&!keyIssue)D.unpriced=notFree;
   const v=D.holdings.reduce((s,h)=>{const x=h.qty*price(h);return s+(isFinite(x)?x:0)},0);
   D.history=D.history.filter(h=>h.date!==today());D.history.push({date:today(),value:v,t:now()});
   changed();
-  if(keyIssue)keyMsg(keyIssue,true);else if(D.holdings.some(h=>h.type==='stock'))keyMsg('Stock prices updated '+fmtTime(now())+'.');
-  status([keyIssue,missing.length?`No live price for ${missing.join(', ')}; using your typed or CSV price.`:'',!keyIssue&&!missing.length?'Updated.':''].filter(Boolean).join(' '));
+  if(keyIssue)keyMsg(keyIssue,true);else if(stocks.length)keyMsg(`Stock prices updated ${fmtTime(now())}${notFree.length?` (${notFree.length} symbol${notFree.length>1?'s':''} not on the free plan: ${notFree.join(', ')})`:''}.`,notFree.length>0);
+  if(notFree.length&&notFree.length===stocks.length&&!keyIssue)keyIssue='Finnhub\'s free plan covers none of your stock symbols (403 for every one).';
+  status([keyIssue,notFree.length?`Not on Finnhub's free plan: ${notFree.join(', ')}; using your typed or CSV price (Edit a holding to set one).`:'',missing.length?`No live price for ${missing.join(', ')}; using your typed or CSV price.`:'',!keyIssue&&!missing.length&&!notFree.length?'Updated.':''].filter(Boolean).join(' '));
   }finally{$('refreshBtn').disabled=false}
 }
 
