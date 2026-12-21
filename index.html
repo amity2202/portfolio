@@ -73,6 +73,8 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .status{font-size:14px;margin-top:6px;min-height:22px}
 @media(max-width:600px){.figs{position:static}.fig{min-height:240px}}
+.hero.nochart .figs{position:static}.hero.nochart .fig{display:none}
+.chint{font-size:14px;margin:10px 0 0}
 </style>
 <header class="band">
   <div class="top">
@@ -92,6 +94,7 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
       <div class="sub" id="sub"></div>
     </div>
     <div class="fig" id="chartBox"><svg id="chart" aria-label="Portfolio value over time"></svg></div>
+    <p class="chint mute" id="chartHint" hidden></p>
   </div>
   <div class="status mute" id="status"></div>
 </header>
@@ -337,7 +340,7 @@ function rows(){
       if(!g){g={h:{...x.h,id:null,qty:0},value:0,cost:0,day:0,dp:x.dp,accts:new Set(),brokers:new Set()};m.set(k,g)}
       g.h.qty+=x.h.qty;g.value+=isFinite(x.value)?x.value:0;g.cost=(g.cost===null||x.cost===null)?null:g.cost+x.cost;g.day+=x.day;g.accts.add(hkey(x.h));g.brokers.add(x.h.broker)}
     r=[...m.values()].map(g=>{const a=[...g.accts];g.acct=a.length>1?a.length+' accounts':g.h.account;g.acctSub=[...g.brokers].join(', ');g.title=a.join('\n');return g})}
-  for(const x of r){x.gain=x.cost===null||x.cost===undefined||x.h.type==='cash'?NaN:x.value-x.cost;x.gp=x.cost>0?x.gain/x.cost*100:NaN}
+  for(const x of r){x.gain=x.cost===null||x.cost===undefined||!(x.cost>0)||cashKind(x.h)?NaN:x.value-x.cost;x.gp=x.cost>0?x.gain/x.cost*100:NaN}
   return r}
 function totals(list){let v=0,c=0,day=0,cv=0;for(const x of list){if(isFinite(x.value))v+=x.value;day+=x.day;if(isFinite(x.gain)){c+=x.cost;cv+=x.value}}return{v,day,gain:cv-c,gp:c>0?(cv-c)/c*100:NaN,dp:v-day>0?day/(v-day)*100:NaN}}
 
@@ -386,8 +389,10 @@ function renderTable(list){
 }
 const svg=$('chart');
 function draw(){
-  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const hs=[...D.history].sort((a,b)=>a.date<b.date?-1:1);
-  if(hs.length<2){svg.innerHTML=`<text x="${W-10}" y="${H-16}" text-anchor="end" fill="#b9a9c6" font-size="14">${hs.length?'Your daily value line starts after your next day of refreshes.':'Refresh prices each day to build your value line.'}</text>`;return}
+  const hs=[...D.history].sort((a,b)=>a.date<b.date?-1:1),hero=$('chartBox').parentNode,few=hs.length<2;
+  hero.classList.toggle('nochart',few);$('chartHint').hidden=!few;
+  if(few){$('chartHint').textContent=hs.length?'Your daily value line appears after prices are refreshed on a second day.':'Refresh prices each day to build your value line.';svg.innerHTML='';return}
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
   const vs=hs.map(h=>h.value),mn=Math.min(...vs),mx=Math.max(...vs),pad=(mx-mn)*0.15||mx*0.02||1,lo=mn-pad,hi=mx+pad,top=W<600?20:150,bot=34;
   const X=i=>12+i*(W-24)/(hs.length-1),Y=v=>top+(H-top-bot)*(1-(v-lo)/(hi-lo));
   const d=hs.map((h,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(h.value).toFixed(1)).join('');const last=hs[hs.length-1];
