@@ -125,6 +125,21 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
 .bar .pc{text-align:right;white-space:nowrap;color:var(--mute)}
 .alloc h3{font:500 15px Inter;color:var(--mute);margin:0 0 6px}
 </style>
+<style>
+.cashgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}
+.ccard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.ccard.tot{border-color:rgba(127,224,180,.45)}
+.ccard .who{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccard .amt{font-family:"Inter Tight",sans-serif;font-weight:300;font-size:30px;line-height:1.15;margin-top:2px}
+.ccard .det{font-size:13px;color:var(--mute);margin-top:2px}
+.ccard .none{font-size:14px;color:var(--rose);margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ccard .none button{min-height:32px;padding:0 10px;font-size:13px}
+</style>
+<section class="band" id="cashBand" hidden>
+  <h2>Cash</h2>
+  <div class="cashgrid" id="cashGrid"></div>
+</section>
+
 <section class="band">
   <h2>Where the money sits</h2>
   <div class="alloc" id="alloc"></div>
@@ -140,6 +155,10 @@ th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
 td .nm{display:block;font-size:13px;color:var(--mute);max-width:16em;overflow:hidden;text-overflow:ellipsis}
 td button{min-height:36px;padding:0 10px;font-size:13px}
 .miss{color:var(--rose);font-size:12px;display:block}
+tr.cashrow td{background:rgba(127,224,180,.06)}
+tr.cashrow td:first-child{box-shadow:inset 3px 0 0 var(--up)}
+.ctag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--up);border:1px solid rgba(127,224,180,.4);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:2px}
+tr.sep td{padding:0;border-bottom:2px solid var(--line)}
 .empty{padding:28px;text-align:center}
 </style>
 <section class="band">
@@ -167,7 +186,7 @@ dialog ul{padding-left:18px;margin:8px 0}
     <h2 id="formTitle">Add a holding</h2>
     <form id="hForm" class="grid2" onsubmit="return false">
       <label>Symbol<input id="fSym" required placeholder="AAPL" autocapitalize="characters"></label>
-      <label>Quantity<input id="fQty" type="number" step="any" inputmode="decimal" required></label>
+      <label><span id="qtyLbl">Quantity</span><input id="fQty" type="number" step="any" inputmode="decimal" required></label>
       <label>Broker<input id="fBroker" list="brokerList" placeholder="Charles Schwab"></label>
       <label>Account<input id="fAcct" list="acctList" placeholder="Brokerage"></label>
       <label>Total cost ($)<input id="fCost" type="number" step="any" inputmode="decimal" placeholder="optional"></label>
@@ -301,6 +320,8 @@ let sortKey='value',sortDir=-1,pending=null,lastDel=null;
 
 /* ---------- pricing ---------- */
 const pkey=h=>h.type+':'+(h.type==='crypto'?(h.cgId||COINS[h.symbol]||h.symbol.toLowerCase()):h.symbol);
+/* Cash and cash-like holdings: cash rows, plus US money market funds (5-letter tickers ending in XX, e.g. SWVXX, SPAXX). */
+const cashKind=h=>h.type==='cash'?'cash':(h.type!=='crypto'&&/^[A-Z]{3}XX$/.test(h.symbol)?'mmf':null);
 function price(h){if(h.type==='cash')return 1;const p=D.prices[pkey(h)];if((h.type==='stock'||h.type==='crypto')&&p&&p.price>0)return p.price;if(h.manualPrice!==null&&isFinite(h.manualPrice))return h.manualPrice;return h.csvPrice!==null&&isFinite(h.csvPrice)?h.csvPrice:NaN}
 function priced(h){if(h.type==='cash')return true;const p=D.prices[pkey(h)];return !!(p&&p.price>0&&(h.type==='stock'||h.type==='crypto'))}
 function dayPct(h){const p=D.prices[pkey(h)];if(h.type==='cash'||!priced(h))return NaN;if(h.type==='stock')return p.prev>0?(p.price-p.prev)/p.prev*100:NaN;return p.changePct}
@@ -331,24 +352,35 @@ function render(){
   $('acctList').innerHTML=[...new Set(D.holdings.map(h=>h.account))].sort().map(a=>`<option value="${esc(a)}">`).join('');
   const all=rows(),t=totals(all);
   $('total').textContent=usd(t.v,0);
-  $('sub').innerHTML=D.holdings.length?`<span class="${cls(t.day)}">${sgn(t.day)} (${pct(t.dp)}) today</span><span class="${cls(t.gain)}">${sgn(t.gain)} (${pct(t.gp)}) total gain</span><span class="mute">${D.lastRefresh?'Prices '+fmtTime(D.lastRefresh):'Prices not fetched yet'}</span>`:'<span class="mute">Import a broker CSV or add a holding to begin.</span>';
-  renderAlloc(all,t.v);renderTable(all);draw();
+  $('sub').innerHTML=D.holdings.length?`<span class="${cls(t.day)}">${sgn(t.day)} (${pct(t.dp)}) today</span><span class="${cls(t.gain)}">${sgn(t.gain)} (${pct(t.gp)}) total gain</span>${cashSpan(t.v)}<span class="mute">${D.lastRefresh?'Prices '+fmtTime(D.lastRefresh):'Prices not fetched yet'}</span>`:'<span class="mute">Import a broker CSV or add a holding to begin.</span>';
+  renderCash();renderAlloc(all,t.v);renderTable(all);draw();
 }
+function cashTotals(){let cash=0,mmf=0,total=0;const acc=new Map();
+  for(const h of D.holdings){const v=h.qty*price(h);if(!isFinite(v))continue;total+=v;const k=hkey(h);if(!acc.has(k))acc.set(k,{broker:h.broker,account:h.account,cash:0,mmf:0,has:false});
+    const a=acc.get(k),c=cashKind(h);if(c){a.has=true;a[c]+=v;c==='cash'?cash+=v:mmf+=v}}
+  return{cash,mmf,total,accts:[...acc.values()].sort((a,b)=>(b.cash+b.mmf)-(a.cash+a.mmf)||hkey(a).localeCompare(hkey(b)))}}
+function cashSpan(){const c=cashTotals(),v=c.cash+c.mmf;return `<span title="Cash plus money market funds">Cash ${usd(v,0)} (${c.total>0?(v/c.total*100).toFixed(1):'0.0'}% of portfolio)</span>`}
+function renderCash(){const c=cashTotals();$('cashBand').hidden=!D.holdings.length;if(!D.holdings.length)return;const v=c.cash+c.mmf;
+  const det=x=>[x.cash?usd(x.cash,0)+' cash':'',x.mmf?usd(x.mmf,0)+' money market':''].filter(Boolean).join(' · ');
+  $('cashGrid').innerHTML=`<div class="ccard tot"><div class="who">All accounts</div><div class="amt">${usd(v,0)}</div><div class="det">${c.total>0?(v/c.total*100).toFixed(1):'0.0'}% of portfolio${det(c)?' · '+det(c):''}</div></div>`+
+    c.accts.map(a=>`<div class="ccard"><div class="who" title="${esc(a.broker+' · '+a.account)}">${esc(a.account)} · ${esc(a.broker)}</div>${a.has?`<div class="amt">${usd(a.cash+a.mmf,0)}</div><div class="det">${esc(det(a)||'no cash')}</div>`:`<div class="amt mute">–</div><div class="none">No cash recorded <button data-addcash="${esc(hkey(a))}">Add cash</button></div>`}</div>`).join('')}
+$('cashGrid').onclick=e=>{const k=e.target.dataset&&e.target.dataset.addcash;if(!k)return;const a=cashTotals().accts.find(x=>hkey(x)===k);if(!a)return;
+  fill(null);$('fType').value='cash';$('fSym').value='CASH';$('fBroker').value=a.broker;$('fAcct').value=a.account;syncType();$('hForm').scrollIntoView({block:'center'});$('fQty').focus()};
 function bars(title,map,tot){const e=Object.entries(map).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);let top=e.slice(0,8);const rest=e.slice(8).reduce((s,[,v])=>s+v,0);if(rest>0)top.push(['Other',rest]);
   return `<div><h3>${esc(title)}</h3>${top.map(([k,v])=>`<div class="bar"><span class="nm" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${(v/tot*100).toFixed(1)}%"></i></span><span class="pc">${(v/tot*100).toFixed(1)}%</span></div>`).join('')||'<p class="mute">Nothing yet.</p>'}</div>`}
 function renderAlloc(list,tot){
   const src=$('groupChk').checked?D.holdings.filter(h=>{const f=$('acctFilter').value;return !f||(f.startsWith('b:')?h.broker===f.slice(2):hkey(h)===f.slice(2))}).map(h=>({h,value:h.qty*price(h)})):list;
   const by=f=>src.reduce((m,x)=>{if(isFinite(x.value)){const k=f(x);m[k]=(m[k]||0)+x.value}return m},{});
   const T={stock:'Stocks and ETFs',crypto:'Crypto',cash:'Cash',manual:'Other'};
-  $('alloc').innerHTML=bars('By holding',by(x=>x.h.symbol),tot)+bars('By broker',by(x=>x.h.broker),tot)+bars('By account',by(x=>x.h.account+' ('+x.h.broker+')'),tot)+bars('By type',by(x=>T[x.h.type]),tot)}
+  $('alloc').innerHTML=bars('By holding',by(x=>x.h.symbol),tot)+bars('By broker',by(x=>x.h.broker),tot)+bars('By account',by(x=>x.h.account+' ('+x.h.broker+')'),tot)+bars('By type',by(x=>cashKind(x.h)?'Cash':T[x.h.type]),tot)}
 function renderTable(list){
   const cols=[['symbol','Symbol'],['account','Account'],['qty','Qty'],['price','Price'],['dp','Day'],['value','Value'],['w','Weight'],['cost','Cost'],['gain','Gain'],['','']];
   if(!list.length){$('tbl').innerHTML='<tr><td class="empty mute" colspan="10">No holdings yet. Import a CSV from each broker account, or add holdings by hand.</td></tr>';return}
   const tot=list.reduce((s,x)=>s+(isFinite(x.value)?x.value:0),0);
   const val=(x,k)=>k==='symbol'?x.h.symbol:k==='account'?x.acct+' '+x.acctSub:k==='qty'?x.h.qty:k==='price'?price(x.h):k==='w'?x.value:x[k];
-  list.sort((a,b)=>{const A=val(a,sortKey),B=val(b,sortKey);if(typeof A==='string')return A.localeCompare(B)*sortDir;return((isFinite(A)?A:-Infinity)-(isFinite(B)?B:-Infinity))*sortDir});
-  $('tbl').innerHTML=`<thead><tr>${cols.map(([k,l])=>`<th data-k="${k}">${l}${k&&k===sortKey?(sortDir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+list.map(x=>{const h=x.h,p=price(h);const miss=!priced(h)&&h.type!=='cash'&&h.type!=='manual'&&D.lastRefresh;
-    return `<tr><td><b>${esc(h.symbol)}</b>${h.name?`<span class="nm">${esc(h.name)}</span>`:''}${miss?'<span class="miss">no live price</span>':''}</td><td${x.title?` title="${esc(x.title)}"`:''}>${esc(x.acct)}<span class="nm">${esc(x.acctSub)}</span></td><td>${h.qty.toLocaleString('en-US',{maximumFractionDigits:6})}</td><td>${usd(p)}</td><td class="${cls(x.dp)}">${pct(x.dp)}</td><td>${usd(x.value)}</td><td>${tot&&isFinite(x.value)?(x.value/tot*100).toFixed(1)+'%':'–'}</td><td>${x.cost===null||x.cost===undefined?'–':usd(x.cost)}</td><td class="${cls(x.gain)}">${isFinite(x.gain)?sgn(x.gain)+'<span class="nm">'+pct(x.gp)+'</span>':'–'}</td><td>${h.id?`<button data-e="${esc(h.id)}">Edit</button> <button data-d="${esc(h.id)}">Remove</button>`:''}</td></tr>`}).join('')+'</tbody>';
+  list.sort((a,b)=>{const ca=cashKind(a.h)?0:1,cb=cashKind(b.h)?0:1;if(ca!==cb)return ca-cb;const A=val(a,sortKey),B=val(b,sortKey);if(typeof A==='string')return A.localeCompare(B)*sortDir;return((isFinite(A)?A:-Infinity)-(isFinite(B)?B:-Infinity))*sortDir});
+  $('tbl').innerHTML=`<thead><tr>${cols.map(([k,l])=>`<th data-k="${k}">${l}${k&&k===sortKey?(sortDir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+list.map((x,i)=>{const h=x.h,p=price(h),ck=cashKind(h),sep=ck&&i<list.length-1&&!cashKind(list[i+1].h)?'<tr class="sep"><td colspan="10"></td></tr>':'';const miss=!priced(h)&&h.type!=='cash'&&h.type!=='manual'&&D.lastRefresh;
+    return `<tr${ck?' class="cashrow"':''}><td><b>${esc(h.symbol)}</b>${ck?`<span class="ctag">${ck==='cash'?'Cash':'Money market'}</span>`:''}${h.name?`<span class="nm">${esc(h.name)}</span>`:''}${miss?'<span class="miss">no live price</span>':''}</td><td${x.title?` title="${esc(x.title)}"`:''}>${esc(x.acct)}<span class="nm">${esc(x.acctSub)}</span></td><td>${h.qty.toLocaleString('en-US',{maximumFractionDigits:6})}</td><td>${usd(p)}</td><td class="${cls(x.dp)}">${pct(x.dp)}</td><td>${usd(x.value)}</td><td>${tot&&isFinite(x.value)?(x.value/tot*100).toFixed(1)+'%':'–'}</td><td>${x.cost===null||x.cost===undefined?'–':usd(x.cost)}</td><td class="${cls(x.gain)}">${isFinite(x.gain)?sgn(x.gain)+'<span class="nm">'+pct(x.gp)+'</span>':'–'}</td><td>${h.id?`<button data-e="${esc(h.id)}">Edit</button> <button data-d="${esc(h.id)}">Remove</button>`:''}</td></tr>${sep}`}).join('')+'</tbody>';
 }
 const svg=$('chart');
 function draw(){
@@ -413,7 +445,16 @@ function parseHoldings(text){
     let cost=num(r[ix.cost]);if(!isFinite(cost)){const a=num(r[ix.avg]);cost=isFinite(a)?a*qty:null}
     let px=num(r[ix.px]);if(!isFinite(px)&&isFinite(mv))px=mv/qty;
     out.push({symbol:sym.toUpperCase(),name:ix.desc>=0?(r[ix.desc]||'').trim():'',qty,cost:isFinite(cost)?Math.abs(cost):null,csvPrice:isFinite(px)?px:null,type:/crypto/.test(as)?'crypto':'stock'})}
+  if(!out.some(x=>x.type==='cash')){const c=ibkrCash(R);if(c!==null)out.push({symbol:'CASH',name:'Ending cash (Cash Report)',qty:c,cost:c,type:'cash',csvPrice:null})}
   return out}
+/* Interactive Brokers activity statements keep cash in a separate "Cash Report" section, not in Open Positions. */
+function ibkrCash(R){let hdr=null,best=null;
+  for(const r of R){if((r[0]||'').trim()!=='Cash Report')continue;const k=(r[1]||'').trim();
+    if(k==='Header'){hdr=r.map(c=>c.trim().toLowerCase());continue}
+    if(k!=='Data'||!hdr||!/^ending cash$/i.test((r[2]||'').trim()))continue;
+    const ti=hdr.indexOf('total'),cur=(r[3]||'').trim(),v=num(r[ti>=0?ti:4]);if(!isFinite(v))continue;
+    if(/base currency summary/i.test(cur))return v;if(cur==='USD')best=v}
+  return best}
 function detectSource(text,fileName){
   const head=text.slice(0,6000);let broker='',account='';
   if(/Interactive Brokers|^(Statement|Open Positions|Account Information),Header/m.test(head))broker='Interactive Brokers';
@@ -441,7 +482,7 @@ $('impGo').onclick=()=>{const b=$('impBroker').value.trim(),a=$('impAcct').value
 
 /* ---------- manual add / edit / remove ---------- */
 function fill(h){$('fId').value=h?h.id:'';$('fSym').value=h?h.symbol:'';$('fBroker').value=h?h.broker:'';$('fAcct').value=h?h.account:'';$('fQty').value=h?h.qty:'';$('fCost').value=h&&h.cost!=null?h.cost:'';$('fType').value=h?h.type:'stock';$('fPrice').value=h&&h.manualPrice!=null?h.manualPrice:'';$('fCg').value=h&&h.cgId||'';$('formTitle').textContent=h?'Edit '+h.symbol:'Add a holding';syncType()}
-function syncType(){$('cgWrap').hidden=$('fType').value!=='crypto'}
+function syncType(){const t=$('fType').value;$('cgWrap').hidden=t!=='crypto';$('qtyLbl').textContent=t==='cash'?'Amount ($)':'Quantity';$('fPrice').closest('label').hidden=t==='cash';if(t==='cash'&&!$('fSym').value)$('fSym').value='CASH'}
 $('fType').onchange=syncType;$('clearH').onclick=()=>fill(null);
 $('saveH').onclick=()=>{const sym=$('fSym').value.trim().toUpperCase(),qty=parseFloat($('fQty').value);if(!sym||!isFinite(qty)){status('A holding needs a symbol and a quantity.');return}
   const h={id:$('fId').value||uid(),symbol:sym,broker:$('fBroker').value.trim()||'Other',account:$('fAcct').value.trim()||'Main',qty,cost:$('fCost').value===''?null:parseFloat($('fCost').value),type:$('fType').value,manualPrice:$('fPrice').value===''?null:parseFloat($('fPrice').value),cgId:$('fCg').value.trim().toLowerCase()||null,updatedAt:now()};
