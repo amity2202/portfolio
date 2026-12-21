@@ -38,9 +38,9 @@ const MS_REDIRECT_URI = 'https://amity2202.github.io/portfolio/';
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%}
-.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.band{padding:clamp(12px,1.8vw,24px) max(5vw,16px);max-width:1240px;margin:0 auto}
 h1,h2{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
-h2{font-size:22px;font-weight:500;margin-bottom:14px}
+h2{font-size:22px;font-weight:500;margin-bottom:10px}
 .mute{color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}
 button,.btn{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 button.pri{background:var(--rose);color:#1a0f1f;border-color:var(--rose)}
@@ -58,23 +58,23 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
 <style>
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .top .tools{display:flex;flex-wrap:wrap;gap:8px}
-.syncbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
+.syncbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px;font-size:14px;color:var(--mute)}
 .syncbar .dot{width:9px;height:9px;border-radius:50%;background:var(--dusk);flex:none}
 .syncbar .dot.ok{background:var(--up)}.syncbar .dot.busy{background:#ffd27f}.syncbar .dot.bad{background:var(--rose)}
 .syncbar #syncText{flex:1 1 260px}
 .syncbar .sbtns{display:flex;flex-wrap:wrap;gap:6px}
 .syncbar .sbtns button{min-height:36px;padding:0 12px;font-size:14px}
-.hero{position:relative;margin-top:18px}
+.hero{position:relative;margin-top:8px}
 .figs{position:absolute;top:8px;left:0;z-index:2;pointer-events:none}
 .total{font-family:"Inter Tight",sans-serif;font-weight:300;font-size:clamp(44px,8vw,88px);line-height:1;white-space:nowrap}
 .sub{font-size:17px;margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 18px}
 .sub span{white-space:nowrap}
 .fig{position:relative;min-height:360px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.status{font-size:14px;margin-top:6px;min-height:22px}
+.status{font-size:14px;margin-top:4px}.status:empty{display:none}
 @media(max-width:600px){.figs{position:static}.fig{min-height:240px}}
 .hero.nochart .figs{position:static}.hero.nochart .fig{display:none}
-.chint{font-size:14px;margin:10px 0 0}
+.chint{font-size:14px;margin:6px 0 0}
 </style>
 <header class="band">
   <div class="top">
