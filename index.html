@@ -126,18 +126,17 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
 .alloc h3{font:500 15px Inter;color:var(--mute);margin:0 0 6px}
 </style>
 <style>
-.cashgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}
-.ccard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.ccard.tot{border-color:rgba(127,224,180,.45)}
-.ccard .who{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ccard .amt{font-family:"Inter Tight",sans-serif;font-weight:300;font-size:30px;line-height:1.15;margin-top:2px}
-.ccard .det{font-size:13px;color:var(--mute);margin-top:2px}
-.ccard .none{font-size:14px;color:var(--rose);margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ccard .none button{min-height:32px;padding:0 10px;font-size:13px}
+#cashBand{padding-top:4px;padding-bottom:4px}
+.cashline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
+.cashline .ct{font-weight:600;margin-right:6px;white-space:nowrap}
+.cashline .ct small{font-weight:400;color:var(--mute);font-size:13px;margin-left:4px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;color:var(--mute)}
+.chip b{color:var(--ink);font-weight:500}
+.chip.none{border-color:rgba(255,143,163,.45);color:var(--rose)}
+.chip button{min-height:24px;padding:0 8px;font-size:12px;border-radius:999px}
 </style>
-<section class="band" id="cashBand" hidden>
-  <h2>Cash</h2>
-  <div class="cashgrid" id="cashGrid"></div>
+<section class="band" id="cashBand" hidden aria-label="Cash">
+  <div class="cashline" id="cashGrid"></div>
 </section>
 
 <section class="band">
@@ -362,8 +361,10 @@ function cashTotals(){let cash=0,mmf=0,total=0;const acc=new Map();
 function cashSpan(){const c=cashTotals(),v=c.cash+c.mmf;return `<span title="Cash plus money market funds">Cash ${usd(v,0)} (${c.total>0?(v/c.total*100).toFixed(1):'0.0'}% of portfolio)</span>`}
 function renderCash(){const c=cashTotals();$('cashBand').hidden=!D.holdings.length;if(!D.holdings.length)return;const v=c.cash+c.mmf;
   const det=x=>[x.cash?usd(x.cash,0)+' cash':'',x.mmf?usd(x.mmf,0)+' money market':''].filter(Boolean).join(' · ');
-  $('cashGrid').innerHTML=`<div class="ccard tot"><div class="who">All accounts</div><div class="amt">${usd(v,0)}</div><div class="det">${c.total>0?(v/c.total*100).toFixed(1):'0.0'}% of portfolio${det(c)?' · '+det(c):''}</div></div>`+
-    c.accts.map(a=>`<div class="ccard"><div class="who" title="${esc(a.broker+' · '+a.account)}">${esc(a.account)} · ${esc(a.broker)}</div>${a.has?`<div class="amt">${usd(a.cash+a.mmf,0)}</div><div class="det">${esc(det(a)||'no cash')}</div>`:`<div class="amt mute">–</div><div class="none">No cash recorded <button data-addcash="${esc(hkey(a))}">Add cash</button></div>`}</div>`).join('')}
+const sb=b=>({'Charles Schwab':'Schwab','Interactive Brokers':'IBKR'}[b]||b);
+  $('cashGrid').innerHTML=`<span class="ct">Cash ${usd(v,0)}<small>${c.total>0?(v/c.total*100).toFixed(1):'0.0'}%${c.mmf?' · incl. '+usd(c.mmf,0)+' money market':''}</small></span>`+
+    c.accts.map(a=>a.has?`<span class="chip" title="${esc(a.broker+' · '+a.account+(det(a)?': '+det(a):''))}">${esc(a.account)} · ${esc(sb(a.broker))} <b>${usd(a.cash+a.mmf,0)}</b></span>`
+      :`<span class="chip none" title="No cash recorded for ${esc(a.broker+' · '+a.account)}">${esc(a.account)} · ${esc(sb(a.broker))}: no cash <button data-addcash="${esc(hkey(a))}">Add</button></span>`).join('')}
 $('cashGrid').onclick=e=>{const k=e.target.dataset&&e.target.dataset.addcash;if(!k)return;const a=cashTotals().accts.find(x=>hkey(x)===k);if(!a)return;
   fill(null);$('fType').value='cash';$('fSym').value='CASH';$('fBroker').value=a.broker;$('fAcct').value=a.account;syncType();$('hForm').scrollIntoView({block:'center'});$('fQty').focus()};
 function bars(title,map,tot){const e=Object.entries(map).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);let top=e.slice(0,8);const rest=e.slice(8).reduce((s,[,v])=>s+v,0);if(rest>0)top.push(['Other',rest]);
