@@ -373,10 +373,7 @@ function renderCash(){const c=cashTotals();$('cashBand').hidden=!D.holdings.leng
   const det=x=>[x.cash?usd(x.cash,0)+' cash':'',x.mmf?usd(x.mmf,0)+' money market':''].filter(Boolean).join(' · ');
 const sb=b=>({'Charles Schwab':'Schwab','Interactive Brokers':'IBKR'}[b]||b);
   $('cashGrid').innerHTML=`<span class="ct">Cash ${usd(v,0)}<small>${c.total>0?(v/c.total*100).toFixed(1):'0.0'}%${c.mmf?' · incl. '+usd(c.mmf,0)+' money market':''}</small></span>`+
-    c.accts.map(a=>a.has?`<span class="chip" title="${esc(a.broker+' · '+a.account+(det(a)?': '+det(a):''))}">${esc(a.account)} · ${esc(sb(a.broker))} <b>${usd(a.cash+a.mmf,0)}</b></span>`
-      :`<span class="chip none" title="No cash recorded for ${esc(a.broker+' · '+a.account)}">${esc(a.account)} · ${esc(sb(a.broker))}: no cash <button data-addcash="${esc(hkey(a))}">Add</button></span>`).join('')}
-$('cashGrid').onclick=e=>{const k=e.target.dataset&&e.target.dataset.addcash;if(!k)return;const a=cashTotals().accts.find(x=>hkey(x)===k);if(!a)return;
-  fill(null);$('fType').value='cash';$('fSym').value='CASH';$('fBroker').value=a.broker;$('fAcct').value=a.account;syncType();$('hForm').scrollIntoView({block:'center'});$('fQty').focus()};
+    c.accts.filter(a=>a.has).map(a=>`<span class="chip" title="${esc(a.broker+' · '+a.account+(det(a)?': '+det(a):''))}">${esc(a.account)} · ${esc(sb(a.broker))} <b>${usd(a.cash+a.mmf,0)}</b></span>`).join('')}
 function bars(title,map,tot){const e=Object.entries(map).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);let top=e.slice(0,8);const rest=e.slice(8).reduce((s,[,v])=>s+v,0);if(rest>0)top.push(['Other',rest]);
   return `<div><h3>${esc(title)}</h3>${top.map(([k,v])=>`<div class="bar"><span class="nm" title="${esc(k)}">${esc(k)}</span><span class="tr"><i style="width:${(v/tot*100).toFixed(1)}%"></i></span><span class="pc">${(v/tot*100).toFixed(1)}%</span></div>`).join('')||'<p class="mute">Nothing yet.</p>'}</div>`}
 function renderAlloc(list,tot){
