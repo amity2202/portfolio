@@ -170,6 +170,7 @@ tr.sep td{padding:0;border-bottom:2px solid var(--line)}
     <label class="chk"><input type="checkbox" id="groupChk"> Combine across accounts</label>
   </div>
   <div class="scroll"><table id="tbl"></table></div>
+  <details id="trashBox" hidden style="margin-top:14px"><summary id="trashSum">Recently removed</summary><div class="scroll"><table id="trashTbl"></table></div></details>
 </section>
 
 <style>
@@ -254,7 +255,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
      deleted:{id:time}, replaced:{"Broker · Account":time}, prices:{key:{price,prev,changePct,t}},
      history:[{date,value,t}], lastRefresh, resetAt }
    The Finnhub key is NOT part of it (localStorage 'pf.finnhubKey'). */
-const blankDoc=()=>({schema:2,holdings:[],deleted:{},replaced:{},prices:{},history:[],lastRefresh:0,resetAt:0});
+const blankDoc=()=>({schema:2,trash:[],holdings:[],deleted:{},replaced:{},prices:{},history:[],lastRefresh:0,resetAt:0});
 const akey=(b,a)=>b+' · '+a;
 const hkey=h=>akey(h.broker,h.account);
 
@@ -271,10 +272,12 @@ function normalize(d){
   o.deleted=d.deleted&&typeof d.deleted==='object'?{...d.deleted}:{};
   o.replaced=d.replaced&&typeof d.replaced==='object'?{...d.replaced}:{};
   o.prices=d.prices&&typeof d.prices==='object'?{...d.prices}:{};
-  o.holdings=(Array.isArray(d.holdings)?d.holdings:[]).filter(h=>h&&h.symbol).map(h=>{let broker=h.broker,account=h.account;
+  const normH=h=>{let broker=h.broker,account=h.account;
     if(!broker){const s=splitName(account);broker=s.broker;account=s.account}
     return{id:String(h.id||uid()),broker:String(broker||'Other'),account:String(account||'Main'),symbol:String(h.symbol).toUpperCase(),name:h.name||'',qty:+h.qty||0,
-      cost:numOrNull(h.cost),type:['stock','crypto','cash','manual'].includes(h.type)?h.type:'stock',manualPrice:numOrNull(h.manualPrice),csvPrice:numOrNull(h.csvPrice),cgId:h.cgId||null,updatedAt:+h.updatedAt||t0}});
+      cost:numOrNull(h.cost),type:['stock','crypto','cash','manual'].includes(h.type)?h.type:'stock',manualPrice:numOrNull(h.manualPrice),csvPrice:numOrNull(h.csvPrice),cgId:h.cgId||null,updatedAt:+h.updatedAt||t0}};
+  o.holdings=(Array.isArray(d.holdings)?d.holdings:[]).filter(h=>h&&h.symbol).map(normH);
+  o.trash=(Array.isArray(d.trash)?d.trash:[]).filter(x=>x&&x.h&&x.h.symbol).map(x=>({h:normH(x.h),at:+x.at||t0,why:x.why==='import'?'import':'removed'}));
   o.history=(Array.isArray(d.history)?d.history:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&isFinite(x.value)).map(x=>({date:x.date,value:+x.value,t:+x.t||Date.parse(x.date+'T23:00:00')}));
   return o}
 
@@ -303,6 +306,9 @@ function mergeDocs(L,R,since,pref){
   const lm=new Map(L.holdings.map(h=>[h.id,h])),seen=new Set();
   for(const r of R.holdings){seen.add(r.id);const h=pick(lm.get(r.id),r);if(keep(h))o.holdings.push(h)}
   for(const l of L.holdings)if(!seen.has(l.id)&&keep(l))o.holdings.push(l);
+  const live=new Set(o.holdings.map(h=>h.id)),tm=new Map(),tcut=now()-90*864e5;
+  for(const x of [...(R.trash||[]),...(L.trash||[])]){if(live.has(x.h.id)||x.at<tcut||x.at<o.resetAt)continue;const c=tm.get(x.h.id);if(!c||x.at>c.at)tm.set(x.h.id,x)}
+  o.trash=[...tm.values()].sort((a,b)=>b.at-a.at);
   return{doc:o,conflicts}}
 function canon(d){const s=x=>x===null||typeof x!=='object'?JSON.stringify(x):Array.isArray(x)?'['+x.map(s).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+s(x[k])).join(',')+'}';
   return s({...d,holdings:[...d.holdings].sort((a,b)=>a.id<b.id?-1:1),history:[...d.history].sort((a,b)=>a.date<b.date?-1:1)})}
@@ -319,7 +325,7 @@ function saveSync(){lsSet(LS_SYNC,SY)}
 function changed(){seq++;SY.dirty=true;saveLocal();saveSync();render();renderSync();scheduleSync()}
 if(migrated){saveLocal();SY.dirty=true;saveSync()}
 
-let sortKey='value',sortDir=-1,pending=null,lastDel=null;
+let sortKey='value',sortDir=-1,pending=null;
 
 /* ---------- pricing ---------- */
 const pkey=h=>h.type+':'+(h.type==='crypto'?(h.cgId||COINS[h.symbol]||h.symbol.toLowerCase()):h.symbol);
@@ -356,7 +362,7 @@ function render(){
   const all=rows(),t=totals(all);
   $('total').textContent=usd(t.v,0);
   $('sub').innerHTML=D.holdings.length?`<span class="${cls(t.day)}">${sgn(t.day)} (${pct(t.dp)}) today</span><span class="${cls(t.gain)}">${sgn(t.gain)} (${pct(t.gp)}) total gain</span>${cashSpan(t.v)}<span class="mute">${D.lastRefresh?'Prices '+fmtTime(D.lastRefresh):'Prices not fetched yet'}</span>`:'<span class="mute">Import a broker CSV or add a holding to begin.</span>';
-  renderCash();renderAlloc(all,t.v);renderTable(all);draw();
+  renderCash();renderAlloc(all,t.v);renderTable(all);renderTrash();draw();
 }
 function cashTotals(){let cash=0,mmf=0,total=0;const acc=new Map();
   for(const h of D.holdings){const v=h.qty*price(h);if(!isFinite(v))continue;total+=v;const k=hkey(h);if(!acc.has(k))acc.set(k,{broker:h.broker,account:h.account,cash:0,mmf:0,has:false});
@@ -491,6 +497,7 @@ $('impBroker').oninput=impWarn;$('impAcct').oninput=impWarn;
 $('impCancel').onclick=()=>{pending=null;$('importPanel').hidden=true};
 $('impGo').onclick=()=>{const b=$('impBroker').value.trim(),a=$('impAcct').value.trim()||'Main';if(!b){$('impBroker').focus();return}if(!pending)return;const cr=$('impCrypto').checked;
   const k=akey(b,a),t=now();
+  const gone=D.holdings.filter(h=>hkey(h)===k);D.trash=[...gone.map(h=>({h,at:t,why:'import'})),...(D.trash||[]).filter(x=>!gone.some(g=>g.id===x.h.id))];
   D.holdings=D.holdings.filter(h=>hkey(h)!==k).concat(pending.map(p=>({id:uid(),broker:b,account:a,symbol:p.symbol,name:p.name||'',qty:p.qty,cost:p.cost,type:cr&&p.type!=='cash'?'crypto':p.type,manualPrice:null,csvPrice:p.csvPrice??null,cgId:null,updatedAt:t})));
   D.replaced[k]=t;pending=null;$('importPanel').hidden=true;changed();status(`Imported into ${k}.`);if(getKey()||cr)refresh()};
 
@@ -503,8 +510,21 @@ $('saveH').onclick=()=>{const sym=$('fSym').value.trim().toUpperCase(),qty=parse
   const i=D.holdings.findIndex(x=>x.id===h.id);if(i>=0)D.holdings[i]={...D.holdings[i],...h};else D.holdings.push({name:'',csvPrice:null,...h});fill(null);changed();status('Saved '+sym+'.')};
 $('tbl').onclick=e=>{const th=e.target.closest('th');if(th&&th.dataset.k){if(sortKey===th.dataset.k)sortDir*=-1;else{sortKey=th.dataset.k;sortDir=/symbol|account/.test(sortKey)?1:-1}render();return}
   const ed=e.target.dataset.e,dl=e.target.dataset.d;if(ed){fill(D.holdings.find(h=>h.id===ed));$('hForm').scrollIntoView({block:'center'})}
-  if(dl){const i=D.holdings.findIndex(h=>h.id===dl);if(i<0)return;const h=D.holdings[i];lastDel={h,i};D.holdings.splice(i,1);D.deleted[h.id]=now();changed();
-    toast('Removed '+h.symbol,()=>{if(!lastDel)return;const r={...lastDel.h,updatedAt:now()};delete D.deleted[r.id];D.holdings.splice(Math.min(lastDel.i,D.holdings.length),0,r);lastDel=null;changed()})}};
+  if(dl)removeHolding(dl)};
+async function removeHolding(id){const h0=D.holdings.find(h=>h.id===id);if(!h0)return;
+  const ok=await ask('Remove '+h0.symbol+'?',`<p>${esc(h0.symbol)}${h0.name?' ('+esc(h0.name)+')':''}: ${h0.qty.toLocaleString('en-US',{maximumFractionDigits:6})} units in ${esc(hkey(h0))}.</p><p>It goes to <b>Recently removed</b> below the holdings table, where you can restore it for 90 days.</p>`,
+    [{label:'Remove',value:true,pri:true},{label:'Cancel',value:false}]);
+  if(!ok)return;const i=D.holdings.findIndex(h=>h.id===id);if(i<0)return;const h=D.holdings[i],t=now();
+  D.holdings.splice(i,1);D.deleted[h.id]=t;D.trash=[{h,at:t,why:'removed'},...(D.trash||[]).filter(x=>x.h.id!==h.id)];changed();
+  toast('Removed '+h.symbol,()=>restoreHolding(h.id))}
+function restoreHolding(id){const x=(D.trash||[]).find(x=>x.h.id===id);if(!x)return;
+  if(D.holdings.some(h=>h.id===id)){D.trash=D.trash.filter(y=>y.h.id!==id);changed();return}
+  const r={...x.h,updatedAt:now()};delete D.deleted[id];
+  D.holdings.push(r);D.trash=D.trash.filter(y=>y.h.id!==id);changed();status('Restored '+r.symbol+' to '+hkey(r)+'.')}
+function renderTrash(){const tr=D.trash||[];$('trashBox').hidden=!tr.length;if(!tr.length)return;
+  $('trashSum').textContent=`Recently removed (${tr.length})`;
+  $('trashTbl').innerHTML='<tbody>'+tr.map(x=>`<tr><td><b>${esc(x.h.symbol)}</b>${x.h.name?`<span class="nm">${esc(x.h.name)}</span>`:''}</td><td>${esc(x.h.account)}<span class="nm">${esc(x.h.broker)}</span></td><td>${x.h.qty.toLocaleString('en-US',{maximumFractionDigits:6})}</td><td class="mute">${x.why==='import'?'Replaced by import':'Removed'} ${fmtTime(x.at)}</td><td><button data-restore="${esc(x.h.id)}">Restore</button></td></tr>`).join('')+'</tbody>'}
+$('trashTbl').onclick=e=>{const id=e.target.dataset&&e.target.dataset.restore;if(id)restoreHolding(id)};
 function toast(t,undo){const el=$('toast');el.innerHTML=`<span>${esc(t)}</span>${undo?'<button id="undo">Undo</button>':''}`;el.hidden=false;if(undo)$('undo').onclick=()=>{undo();el.hidden=true};clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,6000)}
 $('acctFilter').onchange=render;$('groupChk').onchange=render;$('refreshBtn').onclick=refresh;
 $('apiKey').value=getKey();$('saveKey').onclick=async()=>{const k=$('apiKey').value.trim();try{localStorage.setItem(LS_KEY,k)}catch(e){}
