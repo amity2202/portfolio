@@ -442,11 +442,12 @@ function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length
 const num=s=>{if(s==null)return NaN;s=String(s).trim();if(!s||/^-+$/.test(s))return NaN;const neg=/^\(.*\)$/.test(s)||/^-/.test(s);const v=parseFloat(s.replace(/[^0-9.]/g,''));return isFinite(v)?(neg?-v:v):NaN};
 function parseHoldings(text){
   const R=parseCSV(text.replace(/^﻿/,''));let hi=-1,H;
-  for(let i=0;i<R.length;i++){const l=R[i].map(c=>c.trim().toLowerCase());if(l.findIndex(c=>/^(symbol|ticker)\b/.test(c))>=0&&l.findIndex(c=>/^(qty|quantity|shares|position)\b/.test(c))>=0){hi=i;H=l;break}}
+  const hnorm=c=>String(c||'').toLowerCase().replace(/[_\-]+/g,' ').replace(/\s+/g,' ').trim();
+  for(let i=0;i<R.length;i++){const l=R[i].map(hnorm);if(l.findIndex(c=>/^(symbol|ticker)\b/.test(c))>=0&&l.findIndex(c=>/^(qty|quantity|shares|position)\b/.test(c))>=0){hi=i;H=l;break}}
   if(hi<0)return null;
   const f=re=>H.findIndex(c=>re.test(c));
   const ix={sym:f(/^(symbol|ticker)\b/),qty:f(/^(qty|quantity|shares|position)\b/),desc:f(/^(description|name|security name)/),avg:f(/(cost price|costbasisprice|avg|average|unit cost|cost\/share|cost per share|price paid)/),
-    cost:H.findIndex(c=>/^(cost basis|costbasismoney|total cost|book cost)/.test(c)&&!/price|per share|\/share/.test(c)),px:f(/^(price|close price|last price|last|mark price|markprice|current price)\b/),mv:f(/(market value|mkt val|^value$|positionvalue)/),asset:f(/(asset category|asset class|security type|assetclass)/)};
+    cost:H.findIndex(c=>/^(cost basis|costbasismoney|total cost|book cost)/.test(c)&&!/price|per share|\/share/.test(c)),px:f(/^(price|close price|last price|last|mark price|markprice|current price)\b/),mv:f(/(market value|mkt val|^value$|positionvalue)/),asset:f(/(asset category|asset class|asset type|security type|assetclass)/),broker:f(/^broker( name)?$/),acct:f(/^(account|account name)$/)};
   const sect=R[hi][1]&&R[hi][1].trim()==='Header'?R[hi][0]:null;const out=[];
   for(let i=hi+1;i<R.length;i++){const r=R[i];if(sect){if(r[0]!==sect)continue;if((r[1]||'').trim()!=='Data')continue}else if(r.length<2)continue;
     const sym=(r[ix.sym]||'').trim(),as=ix.asset>=0?(r[ix.asset]||'').toLowerCase():'';const mv=num(r[ix.mv]);
@@ -455,7 +456,9 @@ function parseHoldings(text){
     const qty=num(r[ix.qty]);if(!isFinite(qty)||qty===0)continue;
     let cost=num(r[ix.cost]);if(!isFinite(cost)){const a=num(r[ix.avg]);cost=isFinite(a)?a*qty:null}
     let px=num(r[ix.px]);if(!isFinite(px)&&isFinite(mv))px=mv/qty;
-    out.push({symbol:sym.toUpperCase(),name:ix.desc>=0?(r[ix.desc]||'').trim():'',qty,cost:isFinite(cost)?Math.abs(cost):null,csvPrice:isFinite(px)?px:null,type:/crypto/.test(as)?'crypto':'stock'})}
+    out.push({symbol:sym.toUpperCase(),name:ix.desc>=0?(r[ix.desc]||'').trim():'',qty,cost:cost!==null&&isFinite(cost)?Math.abs(cost):null,csvPrice:isFinite(px)?px:null,type:/crypto/.test(as)?'crypto':'stock'})}
+  const first=R.slice(hi+1).find(r=>r.length>1&&(r[ix.sym]||'').trim());
+  if(first){if(ix.broker>=0)out.broker=(first[ix.broker]||'').trim();if(ix.acct>=0)out.account=(first[ix.acct]||'').trim()}
   if(!out.some(x=>x.type==='cash')){const c=ibkrCash(R);if(c!==null)out.push({symbol:'CASH',name:'Ending cash (Cash Report)',qty:c,cost:c,type:'cash',csvPrice:null})}
   return out}
 /* Interactive Brokers activity statements keep cash in a separate "Cash Report" section, not in Open Positions. */
@@ -480,7 +483,7 @@ function impWarn(){const b=$('impBroker').value.trim(),a=$('impAcct').value.trim
 $('importBtn').onclick=()=>$('csvFile').click();
 $('csvFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const text=await file.text();const list=parseHoldings(text);
   if(!list||!list.length){status(`Couldn't find a Symbol and Quantity table in ${file.name}.`);return}
-  const src=detectSource(text,file.name);
+  const src=detectSource(text,file.name);if(list.broker)src.broker=list.broker;if(list.account)src.account=list.account;
   pending=list;$('importPanel').hidden=false;$('impTitle').textContent='Import '+file.name;$('impInfo').textContent=`Found ${list.length} position${list.length>1?'s':''}: ${list.slice(0,6).map(x=>x.symbol).join(', ')}${list.length>6?'…':''}`;
   $('impBroker').value=src.broker;$('impAcct').value=src.account||'';$('impCrypto').checked=list.every(x=>x.type==='crypto');impWarn();
   (src.broker?$('impAcct'):$('impBroker')).focus();$('importPanel').scrollIntoView({block:'center'})};
