@@ -406,24 +406,25 @@ async function refresh(){
   const coins=[...new Set(D.holdings.filter(h=>h.type==='crypto').map(h=>h.cgId||COINS[h.symbol]||h.symbol.toLowerCase()))];
   if(!stocks.length&&!coins.length){status('Nothing to price yet.');return}
   if(!navigator.onLine){status('Offline. Prices will refresh when you are back online.');return}
-  $('refreshBtn').disabled=true;const missing=[];
+  $('refreshBtn').disabled=true;const missing=[];let keyIssue='';
   try{
-  if(stocks.length&&!key)status('Add a Finnhub key below to price stocks and ETFs.');
+  if(stocks.length&&!key)keyIssue='Stocks and ETFs were not priced: there is no Finnhub key on this device (each device, including the iPhone home-screen app, needs its own).';
   if(stocks.length&&key){const gap=stocks.length>50?1100:150;
     for(let i=0;i<stocks.length;i++){const s=stocks[i];status(`Pricing ${s} (${i+1} of ${stocks.length})…`);
       const url='https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(s.replace('/','.').replace(/\s+/g,''))+'&token='+encodeURIComponent(key);
       try{let r=await fetch(url);
         if(r.status===429){await sleep(2500);r=await fetch(url)}
-        if(r.status===401||r.status===403){status('Finnhub rejected the key. Check it below.');break}
+        if(r.status===401||r.status===403){let m='';try{m=(await r.json()).error||''}catch(e){}keyIssue=`Stocks and ETFs were not priced: Finnhub refused the key (${r.status}${m?': '+m:''}). Check the key below.`;break}
+        if(r.status===429){keyIssue='Finnhub rate limit reached; some stocks were not priced. Try again in a minute.';break}
         const j=await r.json();if(j&&j.c>0)D.prices['stock:'+s]={price:j.c,prev:j.pc,t:now()};else missing.push(s);
-      }catch(e){missing.push(s)}await sleep(gap)}}
+      }catch(e){missing.push(s);if(i===0){keyIssue='Could not reach Finnhub from this browser; stocks were not priced.';break}}await sleep(gap)}}
   if(coins.length){status('Pricing crypto…');try{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids='+coins.map(encodeURIComponent).join(','));const j=await r.json();
     for(const c of coins){if(j[c]&&j[c].usd)D.prices['crypto:'+c]={price:j[c].usd,changePct:j[c].usd_24h_change,t:now()};else missing.push(c)}}catch(e){missing.push('crypto (CoinGecko unreachable)')}}
   D.lastRefresh=now();
   const v=D.holdings.reduce((s,h)=>{const x=h.qty*price(h);return s+(isFinite(x)?x:0)},0);
   D.history=D.history.filter(h=>h.date!==today());D.history.push({date:today(),value:v,t:now()});
   changed();
-  status(missing.length?`Updated. No live price for ${missing.join(', ')}; using your typed or CSV price.`:'Updated.');
+  status([keyIssue,missing.length?`No live price for ${missing.join(', ')}; using your typed or CSV price.`:'',!keyIssue&&!missing.length?'Updated.':''].filter(Boolean).join(' '));
   }finally{$('refreshBtn').disabled=false}
 }
 
@@ -494,7 +495,13 @@ $('tbl').onclick=e=>{const th=e.target.closest('th');if(th&&th.dataset.k){if(sor
     toast('Removed '+h.symbol,()=>{if(!lastDel)return;const r={...lastDel.h,updatedAt:now()};delete D.deleted[r.id];D.holdings.splice(Math.min(lastDel.i,D.holdings.length),0,r);lastDel=null;changed()})}};
 function toast(t,undo){const el=$('toast');el.innerHTML=`<span>${esc(t)}</span>${undo?'<button id="undo">Undo</button>':''}`;el.hidden=false;if(undo)$('undo').onclick=()=>{undo();el.hidden=true};clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,6000)}
 $('acctFilter').onchange=render;$('groupChk').onchange=render;$('refreshBtn').onclick=refresh;
-$('apiKey').value=getKey();$('saveKey').onclick=()=>{try{localStorage.setItem(LS_KEY,$('apiKey').value.trim())}catch(e){}status('Key saved on this device only.');refresh()};
+$('apiKey').value=getKey();$('saveKey').onclick=async()=>{const k=$('apiKey').value.trim();try{localStorage.setItem(LS_KEY,k)}catch(e){}
+  if(!k){status('Key removed from this device.');return}
+  status('Checking the key with Finnhub…');
+  try{const r=await fetch('https://finnhub.io/api/v1/quote?symbol=AAPL&token='+encodeURIComponent(k));let j={};try{j=await r.json()}catch(e){}
+    if(r.ok&&j.c>0){status(`Key works (AAPL ${usd(j.c)}). Saved on this device only. Refreshing prices…`);await sleep(1200);refresh()}
+    else status(`Key saved, but Finnhub refused it (${r.status}${j.error?': '+j.error:''}). Copy the "API key" from finnhub.io/dashboard and save again.`)}
+  catch(e){status('Key saved, but Finnhub could not be reached to check it.')}};
 
 /* ---------- backup / restore / sample / erase ---------- */
 $('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='portfolio-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
