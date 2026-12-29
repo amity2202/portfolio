@@ -146,6 +146,9 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
 #acctTbl td,#acctTbl th{padding:8px}
 #acctTbl th:nth-child(2),#acctTbl td:nth-child(2){text-align:right}
 #acctTbl tr.tot td{font-weight:600;border-top:2px solid var(--line)}
+#acctTbl tr.grp td{font-weight:600;padding-top:14px;border-bottom:1px solid var(--line)}
+#acctTbl tr.grp td:first-child{color:var(--ink);font-family:"Inter Tight",Inter,sans-serif;font-size:16px}
+#acctTbl tr.asub td:first-child{padding-left:22px}
 #acctTbl .pc2{display:block;font-size:12px}
 #acctTbl .part{color:var(--mute)}
 .anote{font-size:13px;margin:8px 0 0}
@@ -432,8 +435,8 @@ async function fetchHist(h,k){avBudget(1);const cur=ym(new Date());
   return{rec:{t:now(),fetched:cur,m}}}
 function acctPerf(){const B=baseMonths(),acc=new Map();
   const blank=()=>({v:0,day:0,dn:0,ytd:{chg:0,base:0,miss:0},y3:{chg:0,base:0,miss:0}});const tot={...blank(),broker:'',account:'All accounts'};
-  for(const h of D.holdings){const v=h.qty*price(h);if(!isFinite(v))continue;const k=hkey(h);if(!acc.has(k))acc.set(k,{...blank(),broker:h.broker,account:h.account});
-    const a=acc.get(k);for(const x of [a,tot]){x.v+=v;x.day+=dayChg(h);if(isFinite(dayPct(h)))x.dn++}
+  for(const h of D.holdings){const v=h.qty*price(h);if(!isFinite(v))continue;const k=hkey(h);if(!acc.has(k))acc.set(k,{...blank(),broker:h.broker,account:h.account,cr:0,oth:0});
+    const a=acc.get(k);if(h.type==='crypto')a.cr++;else if(!(h.type==='cash'||cashKind(h)))a.oth++;for(const x of [a,tot]){x.v+=v;x.day+=dayChg(h);if(isFinite(dayPct(h)))x.dn++}
     for(const per of ['ytd','y3']){let base=null;
       if(h.type==='cash'||cashKind(h))base=v;
       else if(needsHist(h)){const r=D.hist[histKey(h)],p=r&&r.m&&r.m[B[per]];if(p)base=h.qty*p.c}
@@ -443,7 +446,13 @@ function renderAccounts(){const band=$('acctBand');if(!band)return;band.hidden=!
   const {rows,tot}=acctPerf(),B=baseMonths();
   const cell=(c,base,miss)=>{if(!(base>0))return '<td class="mute">–</td>';const p=c/base*100;return `<td class="${cls(c)}">${sgn(c)}${miss?'<span class="part">*</span>':''}<span class="pc2">${pct(p)}</span></td>`};
   const row=(x,t)=>`<tr${t?' class="tot"':''}><td>${esc(x.account)}${x.broker?`<span class="nm">${esc(x.broker)}</span>`:''}</td><td>${usd(x.v,0)}</td>${x.dn?cell(x.day,x.v-x.day,0):'<td class="mute">–</td>'}${cell(x.ytd.chg,x.ytd.base,x.ytd.miss)}${cell(x.y3.chg,x.y3.base,x.y3.miss)}</tr>`;
-  $('acctTbl').innerHTML=`<thead><tr><th>Account</th><th>Value</th><th>1D</th><th>YTD</th><th>3Y</th></tr></thead><tbody>${rows.map(r=>row(r)).join('')}${rows.length>1?row(tot,1):''}</tbody>`;
+  /* group: crypto accounts (only crypto, apart from cash) together under "Crypto", others by broker */
+  const groups=new Map();for(const r of rows){const g=r.cr&&!r.oth?'Crypto':r.broker;if(!groups.has(g))groups.set(g,[]);groups.get(g).push(r)}
+  const sum=list=>{const z={v:0,day:0,dn:0,ytd:{chg:0,base:0,miss:0},y3:{chg:0,base:0,miss:0}};for(const r of list){z.v+=r.v;z.day+=r.day;z.dn+=r.dn;for(const p of ['ytd','y3'])for(const f of ['chg','base','miss'])z[p][f]+=r[p][f]}return z};
+  const glist=[...groups.entries()].map(([g,list])=>({g,list:list.sort((a,b)=>b.v-a.v),s:sum(list)})).sort((a,b)=>b.s.v-a.s.v);
+  const body=glist.map(({g,list,s})=>{const head=`<tr class="grp"><td>${esc(g)}</td>${list.length>1?row({...s,account:'',broker:''}).replace(/^<tr><td>[^]*?<\/td>/,''):'<td></td><td></td><td></td><td></td></tr>'}`;
+    return head+list.map(r=>row({...r,broker:g==='Crypto'?r.broker:''}).replace('<tr>','<tr class="asub">')).join('')}).join('');
+  $('acctTbl').innerHTML=`<thead><tr><th>Account</th><th>Value</th><th>1D</th><th>YTD</th><th>3Y</th></tr></thead><tbody>${body}${rows.length>1?row(tot,1):''}</tbody>`;
   const anyMiss=tot.ytd.miss||tot.y3.miss;
   $('acctNote').textContent=[histMsg,`YTD and 3Y show the price change of the holdings you have now, as if held since ${B.ytd} and ${B.y3} month-end, with dividends (Alpha Vantage monthly adjusted closes). They are not your actual returns: trades, deposits and withdrawals are not included.`,
     anyMiss?'* Some holdings have no history yet and are left out of that figure.':'',!getAvKey()?'Add an Alpha Vantage key below to load price history.':''].filter(Boolean).join(' ')}
