@@ -142,6 +142,20 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
   <div class="cashline" id="cashGrid"></div>
 </section>
 
+<style>
+#acctTbl td,#acctTbl th{padding:8px}
+#acctTbl th:nth-child(2),#acctTbl td:nth-child(2){text-align:right}
+#acctTbl tr.tot td{font-weight:600;border-top:2px solid var(--line)}
+#acctTbl .pc2{display:block;font-size:12px}
+#acctTbl .part{color:var(--mute)}
+.anote{font-size:13px;margin:8px 0 0}
+</style>
+<section class="band" id="acctBand" hidden>
+  <h2>Accounts</h2>
+  <div class="scroll"><table id="acctTbl"></table></div>
+  <p class="anote mute" id="acctNote"></p>
+</section>
+
 <section class="band">
   <h2>Where the money sits</h2>
   <div class="alloc" id="alloc"></div>
@@ -259,7 +273,8 @@ async function usdPer(cur){if(cur==='USD')return 1;const base=cur==='GBX'?'GBP':
   if(!(c[base]&&now()-c[base].t<12*3600e3)){const j=await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols='+base).then(r=>r.json());
     const r=j&&j.rates&&j.rates[base];if(!(r>0))throw new Error('no rate');c[base]={rate:r,t:now(),date:j.date};lsSet('pf.fx',c)}
   return (1/c[base].rate)/(cur==='GBX'?100:1)}
-async function avQuote(s,k){try{const j=await fetch('https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol='+encodeURIComponent(s)+'&apikey='+encodeURIComponent(k)).then(r=>r.json());
+function avBudget(use){const d=today(),c=lsGet('pf.avCount');let n=c&&c.d===d?c.n:0;if(use){n+=use;lsSet('pf.avCount',{d,n})}return 24-n}
+async function avQuote(s,k){avBudget(1);try{const j=await fetch('https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol='+encodeURIComponent(s)+'&apikey='+encodeURIComponent(k)).then(r=>r.json());
     const q=j&&j['Global Quote'],px=q?parseFloat(q['05. price']):NaN;
     if(px>0){const cur=avCur(s);let f=1;if(cur!=='USD'){try{f=await usdPer(cur)}catch(e){return{msg:`got ${s} in ${cur}, but could not fetch the ${cur}→USD exchange rate`}}}
       const prev=parseFloat(q['08. previous close'])||0,asOf=q['07. latest trading day']||'';
@@ -277,7 +292,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
      deleted:{id:time}, replaced:{"Broker · Account":time}, prices:{key:{price,prev,changePct,t}},
      history:[{date,value,t}], lastRefresh, resetAt }
    The Finnhub key is NOT part of it (localStorage 'pf.finnhubKey'). */
-const blankDoc=()=>({schema:2,trash:[],holdings:[],deleted:{},replaced:{},prices:{},history:[],lastRefresh:0,resetAt:0});
+const blankDoc=()=>({schema:2,hist:{},trash:[],holdings:[],deleted:{},replaced:{},prices:{},history:[],lastRefresh:0,resetAt:0});
 const akey=(b,a)=>b+' · '+a;
 const hkey=h=>akey(h.broker,h.account);
 
@@ -290,7 +305,7 @@ function splitName(name){name=String(name||'').trim();const b=guessBroker(name);
 const numOrNull=v=>v===null||v===undefined||v===''||!isFinite(+v)?null:+v;
 function normalize(d){
   const o=blankDoc();if(!d||typeof d!=='object')return o;const t0=now();
-  o.resetAt=+d.resetAt||0;o.lastRefresh=+d.lastRefresh||0;o.unpriced=Array.isArray(d.unpriced)?d.unpriced.map(String):[];
+  o.resetAt=+d.resetAt||0;o.lastRefresh=+d.lastRefresh||0;o.hist=d.hist&&typeof d.hist==='object'?{...d.hist}:{};o.unpriced=Array.isArray(d.unpriced)?d.unpriced.map(String):[];
   o.deleted=d.deleted&&typeof d.deleted==='object'?{...d.deleted}:{};
   o.replaced=d.replaced&&typeof d.replaced==='object'?{...d.replaced}:{};
   o.prices=d.prices&&typeof d.prices==='object'?{...d.prices}:{};
@@ -314,7 +329,7 @@ function normalize(d){
 const hFields=h=>JSON.stringify([h.broker,h.account,h.symbol,h.name,h.qty,h.cost,h.type,h.manualPrice,h.csvPrice,h.cgId]);
 function mergeDocs(L,R,since,pref){
   const o=blankDoc(),conflicts=[];
-  o.resetAt=Math.max(L.resetAt||0,R.resetAt||0);o.lastRefresh=Math.max(L.lastRefresh||0,R.lastRefresh||0);o.unpriced=((L.lastRefresh||0)>=(R.lastRefresh||0)?L.unpriced:R.unpriced)||[];
+  o.resetAt=Math.max(L.resetAt||0,R.resetAt||0);o.lastRefresh=Math.max(L.lastRefresh||0,R.lastRefresh||0);for(const src of [R.hist,L.hist])for(const[k,v]of Object.entries(src||{}))if(v&&(!o.hist[k]||(v.t||0)>(o.hist[k].t||0)))o.hist[k]=v;o.unpriced=((L.lastRefresh||0)>=(R.lastRefresh||0)?L.unpriced:R.unpriced)||[];
   const cut=now()-120*864e5;
   for(const src of [R.deleted,L.deleted])for(const[k,v]of Object.entries(src||{}))if(v>=cut&&v>(o.deleted[k]||0))o.deleted[k]=v;
   for(const src of [R.replaced,L.replaced])for(const[k,v]of Object.entries(src||{}))if(v>(o.replaced[k]||0))o.replaced[k]=v;
@@ -384,8 +399,54 @@ function render(){
   const all=rows(),t=totals(all);
   $('total').textContent=usd(t.v,0);
   $('sub').innerHTML=D.holdings.length?`<span class="${cls(t.day)}">${sgn(t.day)} (${pct(t.dp)}) today</span><span class="${cls(t.gain)}">${sgn(t.gain)} (${pct(t.gp)}) total gain</span>${cashSpan(t.v)}<span class="mute">${D.lastRefresh?'Prices '+fmtTime(D.lastRefresh):'Prices not fetched yet'}</span>`:'<span class="mute">Import a broker CSV or add a holding to begin.</span>';
-  renderCash();renderAlloc(all,t.v);renderTable(all);renderTrash();draw();
+  renderCash();renderAccounts();renderAlloc(all,t.v);renderTable(all);renderTrash();draw();
 }
+/* ---------- price history for YTD / 3Y (Alpha Vantage monthly adjusted closes; free plan) ---------- */
+const histKey=h=>h.type==='crypto'?'crypto:'+h.symbol:'stock:'+h.symbol;
+const needsHist=h=>(h.type==='stock'&&!cashKind(h))||h.type==='crypto';
+const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const baseMonths=()=>{const n=new Date(),y=String(n.getFullYear()-1)+'-12',t=new Date(n.getFullYear()-3,n.getMonth(),1);return{ytd:y,y3:ym(t)}};
+let histRunning=false,histMsg='';
+async function loadHistory(){if(histRunning)return;const k=getAvKey();if(!k||!navigator.onLine)return;histRunning=true;
+  try{const cur=ym(new Date()),due=[...new Map(D.holdings.filter(needsHist).map(h=>[histKey(h),h])).values()].filter(h=>{const x=D.hist[histKey(h)];return !(x&&(x.fetched===cur||(x.none&&now()-x.t<7*864e5)))});
+    for(let i=0;i<due.length;i++){if(avBudget(0)<=0){histMsg=`Price history paused: Alpha Vantage's free daily limit is used up; ${due.length-i} symbol${due.length-i>1?'s':''} left, continuing tomorrow.`;renderAccounts();break}
+      const h=due[i];histMsg=`Loading price history for YTD and 3Y: ${h.symbol} (${i+1} of ${due.length})…`;renderAccounts();
+      const r=await fetchHist(h,k);if(r.stop){histMsg='Price history paused: '+r.msg;renderAccounts();break}
+      D.hist[histKey(h)]=r.rec;changed();if(i<due.length-1)await sleep(13000)}
+    if(!/paused/.test(histMsg))histMsg='';renderAccounts()}
+  finally{histRunning=false}}
+async function fetchHist(h,k){avBudget(1);const cur=ym(new Date());
+  const url=h.type==='crypto'?'https://www.alphavantage.co/query?function=DIGITAL_CURRENCY_MONTHLY&market=USD&symbol='+encodeURIComponent(h.symbol)+'&apikey='+encodeURIComponent(k)
+    :'https://www.alphavantage.co/query?function=TIME_SERIES_MONTHLY_ADJUSTED&symbol='+encodeURIComponent(h.symbol)+'&apikey='+encodeURIComponent(k);
+  let j;try{j=await fetch(url).then(r=>r.json())}catch(e){return{stop:true,msg:'could not reach Alpha Vantage.'}}
+  if(j&&(j.Information||j.Note))return{stop:true,msg:String(j.Information||j.Note).slice(0,180)};
+  const ser=j&&(j['Monthly Adjusted Time Series']||j['Time Series (Digital Currency Monthly)']);
+  if(!ser)return{rec:{t:now(),none:true,why:j&&j['Error Message']?'Alpha Vantage has no history for this symbol':'no history returned'}};
+  const m={},min=ym(new Date(new Date().getFullYear()-4,0,1));
+  for(const[d,v]of Object.entries(ser)){const key=d.slice(0,7);if(key<min)continue;const c=parseFloat(v['5. adjusted close']??v['4. close']??v['4a. close (USD)']);if(c>0)m[key]={d,c}}
+  const cc=h.type==='crypto'?'USD':avCur(h.symbol);
+  if(cc!=='USD'){try{const base=cc==='GBX'?'GBP':cc,dates=Object.values(m).map(x=>x.d).sort();
+      const fx=await fetch(`https://api.frankfurter.dev/v1/${dates[0]}..?base=USD&symbols=${base}`).then(r=>r.json()),days=Object.keys(fx.rates||{}).sort();
+      for(const x of Object.values(m)){let dd=days.filter(d=>d<=x.d).pop()||days[0];const r=fx.rates[dd]&&fx.rates[dd][base];if(!(r>0))throw 0;x.c=x.c/r/(cc==='GBX'?100:1)}}
+    catch(e){return{rec:{t:now(),none:true,why:'could not convert '+cc+' history to USD'}}}}
+  return{rec:{t:now(),fetched:cur,m}}}
+function acctPerf(){const B=baseMonths(),acc=new Map();
+  const blank=()=>({v:0,day:0,dn:0,ytd:{chg:0,base:0,miss:0},y3:{chg:0,base:0,miss:0}});const tot={...blank(),broker:'',account:'All accounts'};
+  for(const h of D.holdings){const v=h.qty*price(h);if(!isFinite(v))continue;const k=hkey(h);if(!acc.has(k))acc.set(k,{...blank(),broker:h.broker,account:h.account});
+    const a=acc.get(k);for(const x of [a,tot]){x.v+=v;x.day+=dayChg(h);if(isFinite(dayPct(h)))x.dn++}
+    for(const per of ['ytd','y3']){let base=null;
+      if(h.type==='cash'||cashKind(h))base=v;
+      else if(needsHist(h)){const r=D.hist[histKey(h)],p=r&&r.m&&r.m[B[per]];if(p)base=h.qty*p.c}
+      for(const x of [a,tot]){if(base===null)x[per].miss++;else{x[per].chg+=v-base;x[per].base+=base}}}}
+  return{rows:[...acc.values()].sort((a,b)=>b.v-a.v),tot}}
+function renderAccounts(){const band=$('acctBand');if(!band)return;band.hidden=!D.holdings.length;if(!D.holdings.length)return;
+  const {rows,tot}=acctPerf(),B=baseMonths();
+  const cell=(c,base,miss)=>{if(!(base>0))return '<td class="mute">–</td>';const p=c/base*100;return `<td class="${cls(c)}">${sgn(c)}${miss?'<span class="part">*</span>':''}<span class="pc2">${pct(p)}</span></td>`};
+  const row=(x,t)=>`<tr${t?' class="tot"':''}><td>${esc(x.account)}${x.broker?`<span class="nm">${esc(x.broker)}</span>`:''}</td><td>${usd(x.v,0)}</td>${x.dn?cell(x.day,x.v-x.day,0):'<td class="mute">–</td>'}${cell(x.ytd.chg,x.ytd.base,x.ytd.miss)}${cell(x.y3.chg,x.y3.base,x.y3.miss)}</tr>`;
+  $('acctTbl').innerHTML=`<thead><tr><th>Account</th><th>Value</th><th>1D</th><th>YTD</th><th>3Y</th></tr></thead><tbody>${rows.map(r=>row(r)).join('')}${rows.length>1?row(tot,1):''}</tbody>`;
+  const anyMiss=tot.ytd.miss||tot.y3.miss;
+  $('acctNote').textContent=[histMsg,`YTD and 3Y show the price change of the holdings you have now, as if held since ${B.ytd} and ${B.y3} month-end, with dividends (Alpha Vantage monthly adjusted closes). They are not your actual returns: trades, deposits and withdrawals are not included.`,
+    anyMiss?'* Some holdings have no history yet and are left out of that figure.':'',!getAvKey()?'Add an Alpha Vantage key below to load price history.':''].filter(Boolean).join(' ')}
 function cashTotals(){let cash=0,mmf=0,total=0;const acc=new Map();
   for(const h of D.holdings){const v=h.qty*price(h);if(!isFinite(v))continue;total+=v;const k=hkey(h);if(!acc.has(k))acc.set(k,{broker:h.broker,account:h.account,cash:0,mmf:0,has:false});
     const a=acc.get(k),c=cashKind(h);if(c){a.has=true;a[c]+=v;c==='cash'?cash+=v:mmf+=v}}
@@ -457,7 +518,8 @@ async function refresh(){
     const cand=fb.filter(s=>{const p=D.prices['stock:'+s];if(p&&p.src==='av'&&now()-p.t<12*3600e3){avDone.add(s);avLog(s,'ok (price from '+fmtTime(p.t)+')');return false}const m=miss[s],mt=m&&(m.t||m);
       if(mt&&now()-mt<24*3600e3){avLog(s,(m.why||'no quote')+'; next try after '+fmtTime(mt+24*3600e3));return false}return true});
     const due=cand.slice(0,5);cand.slice(5).forEach(s=>avLog(s,'not tried: 5 lookups per refresh; press Refresh again in a minute'));
-    for(let i=0;i<due.length;i++){const s=due[i];status(`Pricing ${s} with Alpha Vantage (${i+1} of ${due.length})…`);
+    for(let i=0;i<due.length;i++){const s=due[i];if(avBudget(0)<=0){avNote='Alpha Vantage free daily limit used up on this device; prices continue tomorrow.';due.slice(i).forEach(x=>avLog(x,'not tried: daily limit used up'));break}
+      status(`Pricing ${s} with Alpha Vantage (${i+1} of ${due.length})…`);
       const r=await avQuote(s,avKey);if(r.ok){avDone.add(s);delete miss[s];avLog(s,'ok')}else if(r.stop){avNote=r.msg;due.slice(i).forEach(x=>avLog(x,r.msg));break}else{miss[s]={t:now(),why:r.msg};avLog(s,r.msg)}lsSet('pf.avMiss',miss);
       if(i<due.length-1)await sleep(1500)}}
   if(fb.length&&!avKey){avNote='Add an Alpha Vantage key below to price '+fb.join(', ')+'.';fb.forEach(s=>avLog(s,'not tried: no Alpha Vantage key saved on this device'))}
@@ -475,6 +537,7 @@ async function refresh(){
   if(notFree.length&&notFree.length===stocks.length&&!keyIssue)keyIssue='Finnhub\'s free plan covers none of your stock symbols (403 for every one).';
   status([keyIssue,avNote,notFree.length?`Not on Finnhub's free plan: ${notFree.join(', ')}; using your typed or CSV price (Edit a holding to set one).`:'',missing.length?`No live price for ${missing.join(', ')}; using your typed or CSV price.`:'',!keyIssue&&!missing.length&&!notFree.length?'Updated.':''].filter(Boolean).join(' '));
   }finally{$('refreshBtn').disabled=false}
+  loadHistory()
 }
 
 /* ---------- CSV import ---------- */
@@ -744,6 +807,7 @@ if(IN_FRAME){document.documentElement.style.display='none'}
 else{
   fill(null);render();renderSync();
   (async()=>{try{await initAuth()}catch(e){setSync('error',e.message)}
+    setTimeout(loadHistory,8000);
     if(getKey()&&D.holdings.length&&now()-D.lastRefresh>15*60e3&&document.visibilityState!=='hidden')refresh()})();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
