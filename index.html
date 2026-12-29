@@ -96,8 +96,65 @@ label{font-size:14px;color:var(--mute);display:grid;gap:4px}
     <div class="fig" id="chartBox"><svg id="chart" aria-label="Portfolio value over time"></svg></div>
     <p class="chint mute" id="chartHint" hidden></p>
   </div>
+  <div class="tabs" id="tabs" role="tablist"><button role="tab" data-v="main" aria-selected="true">Portfolio</button><button role="tab" data-v="risk" aria-selected="false">Risk and actions</button></div>
   <div class="status mute" id="status"></div>
 </header>
+<style>
+.tabs{display:flex;gap:4px;margin-top:12px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mute);padding:0 14px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--rose)}
+body.v-risk .hero{display:none}
+.rk-list{display:grid;gap:8px}
+.rk-item{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.rk-item>div{flex:1 1 260px}
+.rk-item b{font-weight:600}.rk-item small{display:block;color:var(--mute);font-size:14px}
+.rk-item button{min-height:40px;font-size:14px}
+.rk-tag{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--mute);flex:none;min-width:5.6em;text-align:center}
+.rk-tag.lim{color:var(--rose);border-color:rgba(255,143,163,.5)}.rk-tag.lvl{color:var(--up);border-color:rgba(127,224,180,.45)}
+.rk-tiles{display:grid;gap:14px 24px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px}
+.rk-tiles .k{font-size:14px;color:var(--mute)}.rk-tiles .v{font-family:"Inter Tight",sans-serif;font-weight:300;font-size:32px;line-height:1.15}.rk-tiles .d{font-size:13px;color:var(--mute);line-height:1.4}
+.rk-two{display:grid;gap:18px 32px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.rk-two h3{font:500 15px Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.rk-pair{display:grid;grid-template-columns:5.5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.rk-pair .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-pair .bs{display:grid;gap:3px}.rk-pair .bs i{display:block;height:7px;border-radius:4px;background:var(--dusk);min-width:2px}.rk-pair .bs i+i{background:var(--rose)}
+.rk-pair .pc{text-align:right;color:var(--mute);white-space:nowrap}
+.rk-key{font-size:13px;color:var(--mute)}.rk-key i{display:inline-block;width:12px;height:7px;border-radius:4px;background:var(--dusk);margin:0 5px 1px 0}.rk-key i.r{background:var(--rose);margin-left:14px}
+#riskView th{cursor:default}
+#riskView td input{width:6.2em;min-height:38px;padding:0 8px;text-align:right}
+#revTbl th:nth-child(2),#revTbl td:nth-child(2),#stressTbl th:nth-child(2),#stressTbl td:nth-child(2),#baTbl th:nth-child(2),#baTbl td:nth-child(2){text-align:right}
+#revTbl td:first-child,#revTbl th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+#trTbl th:nth-child(3),#trTbl td:nth-child(3){text-align:left}
+@media(max-width:600px){#revTbl td:first-child .nm{max-width:7.5em}}
+.rk-rng{display:inline-block;position:relative;width:84px;height:6px;border-radius:4px;background:#120a16;border:1px solid var(--line);vertical-align:middle}
+.rk-rng i{position:absolute;top:-4px;width:3px;height:12px;border-radius:2px;background:var(--ink)}
+.rk-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));align-items:end}
+.rk-note{font-size:13px;color:var(--mute);margin:8px 0 0;max-width:78ch}
+.rk-warn{color:var(--rose);font-size:14px;margin:8px 0 0}
+</style>
+<main id="riskView" hidden>
+<section class="band"><h2>Needs your attention</h2><div class="rk-list" id="rkList"></div></section>
+<section class="band"><h2>Risk</h2><div class="rk-tiles" id="rkTiles"></div>
+  <div class="rk-two"><div id="rkContrib"></div><div id="rkStress"></div></div><p class="rk-note" id="rkNote"></p></section>
+<section class="band" id="planBand"><h2>Trade plan</h2>
+  <form class="rk-form" id="trForm" onsubmit="return false">
+    <label>Action<select id="trSide"><option value="sell">Sell</option><option value="buy">Buy</option></select></label>
+    <label>Symbol<input id="trSym" list="symList" autocapitalize="characters" placeholder="AAPL"></label>
+    <label>Account<select id="trAcct"></select></label>
+    <label>Quantity<input id="trQty" type="number" step="any" min="0" inputmode="decimal"></label>
+    <label>Price ($)<input id="trPx" type="number" step="any" min="0" inputmode="decimal" placeholder="latest"></label>
+    <button class="pri" id="trAdd">Add to plan</button>
+  </form><datalist id="symList"></datalist>
+  <p class="rk-warn" id="trMsg" role="status"></p>
+  <div id="trOut"></div></section>
+<section class="band"><div class="tbar"><h2 style="margin:0;margin-right:auto">Review holdings and watchlist</h2><button id="resBtn">Update research data</button></div>
+  <div class="scroll"><table id="revTbl"></table></div>
+  <div class="row"><input id="wSym" aria-label="Symbol to watch" placeholder="Symbol to watch" autocapitalize="characters" style="width:12em"><button id="wAdd">Add to watchlist</button><button id="tgtBtn">Plan trades to my targets</button></div>
+  <p class="rk-note" id="revNote" role="status"></p></section>
+<section class="band"><h2>My rules</h2><div class="rk-form" id="rulesBox"></div>
+  <p class="rk-note">These starting values are placeholders, not advice. Set them to what suits you. The app compares your portfolio with them and never places a trade.</p></section>
+</main>
+<div id="mainView">
 
 <style>
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
@@ -235,6 +292,7 @@ dialog ul{padding-left:18px;margin:8px 0}
     </details>
   </div>
 </section>
+</div><!-- /mainView -->
 <div id="toast" class="toast" hidden></div>
 <dialog id="dlg"><h2 id="dlgT"></h2><div id="dlgB" class="mute" style="font-size:15px"></div><div class="row" id="dlgA"></div></dialog>
 
@@ -295,7 +353,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
      deleted:{id:time}, replaced:{"Broker · Account":time}, prices:{key:{price,prev,changePct,t}},
      history:[{date,value,t}], lastRefresh, resetAt }
    The Finnhub key is NOT part of it (localStorage 'pf.finnhubKey'). */
-const blankDoc=()=>({schema:2,hist:{},trash:[],holdings:[],deleted:{},replaced:{},prices:{},history:[],lastRefresh:0,resetAt:0});
+const blankDoc=()=>({schema:2,plan:{},fund:{},hist:{},trash:[],holdings:[],deleted:{},replaced:{},prices:{},history:[],lastRefresh:0,resetAt:0});
 const akey=(b,a)=>b+' · '+a;
 const hkey=h=>akey(h.broker,h.account);
 
@@ -308,7 +366,9 @@ function splitName(name){name=String(name||'').trim();const b=guessBroker(name);
 const numOrNull=v=>v===null||v===undefined||v===''||!isFinite(+v)?null:+v;
 function normalize(d){
   const o=blankDoc();if(!d||typeof d!=='object')return o;const t0=now();
-  o.resetAt=+d.resetAt||0;o.lastRefresh=+d.lastRefresh||0;o.hist=d.hist&&typeof d.hist==='object'?{...d.hist}:{};o.unpriced=Array.isArray(d.unpriced)?d.unpriced.map(String):[];
+  o.resetAt=+d.resetAt||0;o.lastRefresh=+d.lastRefresh||0;o.hist=d.hist&&typeof d.hist==='object'?{...d.hist}:{};
+  o.fund=d.fund&&typeof d.fund==='object'?{...d.fund}:{};o.plan={};for(const[k,v]of Object.entries(d.plan&&typeof d.plan==='object'?d.plan:{}))if(v&&typeof v==='object'&&'v' in v)o.plan[k]={v:v.v,t:+v.t||0};
+  o.unpriced=Array.isArray(d.unpriced)?d.unpriced.map(String):[];
   o.deleted=d.deleted&&typeof d.deleted==='object'?{...d.deleted}:{};
   o.replaced=d.replaced&&typeof d.replaced==='object'?{...d.replaced}:{};
   o.prices=d.prices&&typeof d.prices==='object'?{...d.prices}:{};
@@ -328,12 +388,15 @@ function normalize(d){
    3. Re-importing a broker account wins over older holdings of that account from either device.
    4. Restore, sample data and erase win over anything older on either device.
    5. Prices: the newer quote per symbol wins. Daily history: one point per date, the later refresh wins.
-   6. Holdings that exist on only one side are kept. */
+   6. Holdings that exist on only one side are kept.
+   7. Rules, targets, levels, watchlist and planned trades: the newer edit of each one wins. */
 const hFields=h=>JSON.stringify([h.broker,h.account,h.symbol,h.name,h.qty,h.cost,h.type,h.manualPrice,h.csvPrice,h.cgId]);
 function mergeDocs(L,R,since,pref){
   const o=blankDoc(),conflicts=[];
   o.resetAt=Math.max(L.resetAt||0,R.resetAt||0);o.lastRefresh=Math.max(L.lastRefresh||0,R.lastRefresh||0);for(const src of [R.hist,L.hist])for(const[k,v]of Object.entries(src||{}))if(v&&(!o.hist[k]||(v.t||0)>(o.hist[k].t||0)))o.hist[k]=v;o.unpriced=((L.lastRefresh||0)>=(R.lastRefresh||0)?L.unpriced:R.unpriced)||[];
   const cut=now()-120*864e5;
+  for(const src of [R.fund,L.fund])for(const[k,v]of Object.entries(src||{}))if(v&&(!o.fund[k]||(v.t||0)>(o.fund[k].t||0)))o.fund[k]=v;
+  for(const src of [R.plan,L.plan])for(const[k,v]of Object.entries(src||{}))if(v&&v.t>=o.resetAt&&(v.v!==null||v.t>=cut)&&(!o.plan[k]||v.t>o.plan[k].t))o.plan[k]=v;
   for(const src of [R.deleted,L.deleted])for(const[k,v]of Object.entries(src||{}))if(v>=cut&&v>(o.deleted[k]||0))o.deleted[k]=v;
   for(const src of [R.replaced,L.replaced])for(const[k,v]of Object.entries(src||{}))if(v>(o.replaced[k]||0))o.replaced[k]=v;
   for(const src of [R.prices,L.prices])for(const[k,v]of Object.entries(src||{}))if(v&&(!o.prices[k]||(v.t||0)>(o.prices[k].t||0)))o.prices[k]=v;
@@ -402,7 +465,7 @@ function render(){
   const all=rows(),t=totals(all);
   $('total').textContent=usd(t.v,0);
   $('sub').innerHTML=D.holdings.length?`<span class="${cls(t.day)}">${sgn(t.day)} (${pct(t.dp)}) today</span><span class="${cls(t.gain)}">${sgn(t.gain)} (${pct(t.gp)}) total gain</span>${cashSpan(t.v)}<span class="mute">${D.lastRefresh?'Prices '+fmtTime(D.lastRefresh):'Prices not fetched yet'}</span>`:'<span class="mute">Import a broker CSV or add a holding to begin.</span>';
-  renderCash();renderAccounts();renderAlloc(all,t.v);renderTable(all);renderTrash();draw();
+  renderCash();renderAccounts();renderAlloc(all,t.v);renderTable(all);renderTrash();renderRisk();draw();
 }
 /* ---------- price history for YTD / 3Y (Alpha Vantage monthly adjusted closes; free plan) ---------- */
 const histKey=h=>h.type==='crypto'?'crypto:'+h.symbol:'stock:'+h.symbol;
@@ -411,7 +474,7 @@ const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 const baseMonths=()=>{const n=new Date(),y=String(n.getFullYear()-1)+'-12',t=new Date(n.getFullYear()-3,n.getMonth(),1);return{ytd:y,y3:ym(t)}};
 let histRunning=false,histMsg='';
 async function loadHistory(){if(histRunning)return;const k=getAvKey();if(!k||!navigator.onLine)return;histRunning=true;
-  try{const cur=ym(new Date()),due=[...new Map(D.holdings.filter(needsHist).map(h=>[histKey(h),h])).values()].filter(h=>{const x=D.hist[histKey(h)];return !(x&&(x.fetched===cur||(x.none&&now()-x.t<7*864e5)))});
+  try{const cur=ym(new Date()),extra=[{type:'stock',symbol:'SPY'},...watchSyms().map(symbol=>({type:'stock',symbol}))],due=[...new Map([...D.holdings.filter(needsHist),...extra].map(h=>[histKey(h),h])).values()].filter(h=>{const x=D.hist[histKey(h)];return !(x&&(x.fetched===cur||(x.none&&now()-x.t<7*864e5)))});
     for(let i=0;i<due.length;i++){if(avBudget(0)<=0){histMsg=`Price history paused: Alpha Vantage's free daily limit is used up; ${due.length-i} symbol${due.length-i>1?'s':''} left, continuing tomorrow.`;renderAccounts();break}
       const h=due[i];histMsg=`Loading price history for YTD and 3Y: ${h.symbol} (${i+1} of ${due.length})…`;renderAccounts();
       const r=await fetchHist(h,k);if(r.stop){histMsg='Price history paused: '+r.msg;renderAccounts();break}
@@ -439,7 +502,7 @@ function acctPerf(){const B=baseMonths(),acc=new Map();
     const a=acc.get(k);if(h.type==='crypto')a.cr++;else if(!(h.type==='cash'||cashKind(h)))a.oth++;for(const x of [a,tot]){x.v+=v;x.day+=dayChg(h);if(isFinite(dayPct(h)))x.dn++}
     for(const per of ['ytd','y3']){let base=null;
       if(h.type==='cash'||cashKind(h))base=v;
-      else if(needsHist(h)){const r=D.hist[histKey(h)],p=r&&r.m&&r.m[B[per]];if(p)base=h.qty*p.c}
+      else if(needsHist(h)){const r=D.hist[histKey(h)],p=r&&r.m&&B[per]<(r.fetched||'9')&&r.m[B[per]];if(p)base=h.qty*p.c}
       for(const x of [a,tot]){if(base===null)x[per].miss++;else{x[per].chg+=v-base;x[per].base+=base}}}}
   return{rows:[...acc.values()].sort((a,b)=>b.v-a.v),tot}}
 function renderAccounts(){const band=$('acctBand');if(!band)return;band.hidden=!D.holdings.length;if(!D.holdings.length)return;
@@ -501,9 +564,208 @@ function draw(){
 }
 if(window.ResizeObserver)new ResizeObserver(draw).observe($('chartBox'));
 
+/* =====================================================================
+   Risk & actions tab
+   D.plan is a flat map {key:{v,t}} merged newest-wins per key (v:null = removed):
+     rule:<name>  target:<SYM>  below:<SYM>  above:<SYM>  watch:<SYM>  fund:<SYM>  trade:<id>
+   D.fund holds Finnhub research data per symbol. Neither contains API keys.
+   ===================================================================== */
+const RULES={maxPos:['Most in one stock (%)',10],maxInd:['Most in one industry (%)',30],maxCrypto:['Most in crypto (%)',10],minCash:['Least cash (%)',2],maxCash:['Most cash (%)',15],band:['Target drift allowed (points)',2],maxLoss:['Review when down from cost (%)',25],earnDays:['Earnings notice (days)',14]};
+const ETFS=new Set('VOO SPY IVV SPLG VTI ITOT SCHB SCHX VT ACWI VXUS VEA VWO IEFA IEMG EFA EEM SCHF QQQ QQQM VUG VTV SCHG SCHD SCHV VIG VYM IWM IJR IJH VB VO DIA RSP BND AGG BNDX TLT IEF SHY SGOV BIL GLD IAU SLV XLK XLF XLE XLV XLY XLP XLI XLU VGT SMH SOXX ARKK VNQ INDA EWJ IBIT FBTC ETHA'.split(' '));
+const pget=k=>{const x=D.plan[k];return x&&x.v!==null&&x.v!==undefined?x.v:null};
+const pset=(k,v)=>{D.plan[k]={v,t:now()}};
+const rule=k=>{const v=pget('rule:'+k);return v===null||!isFinite(v)?RULES[k][1]:+v};
+const pkeys=p=>Object.keys(D.plan).filter(k=>k.startsWith(p)&&pget(k)!==null).map(k=>k.slice(p.length));
+const watchSyms=()=>pkeys('watch:');
+const p1=v=>isFinite(v)?v.toFixed(1)+'%':'–';
+const qf=q=>q.toLocaleString('en-US',{maximumFractionDigits:6});
+const isFund=s=>{const o=pget('fund:'+s);if(o!==null)return !!o;return ETFS.has(s)||/^[A-Z]{4}X$/.test(s)||!!(D.fund[s]&&D.fund[s].etf)};
+let view='main',resMsg='',resRunning=false;
+
+function positions(holds=D.holdings){const m=new Map();let total=0,cash=0;
+  for(const h of holds){const v=h.qty*price(h);if(!isFinite(v))continue;total+=v;if(cashKind(h)){cash+=v;continue}
+    const k=pkey(h);let p=m.get(k);if(!p)m.set(k,p={k,sym:h.symbol,name:h.name,type:h.type,h,value:0,qty:0,cost:0,parts:[]});
+    p.value+=v;p.qty+=h.qty;p.cost=p.cost===null||!(h.cost>0)?null:p.cost+h.cost;p.parts.push(h);if(!p.name)p.name=h.name}
+  const list=[...m.values()].sort((a,b)=>b.value-a.value);for(const p of list)p.w=total>0?p.value/total*100:0;
+  return{list,total,cash,cashW:total>0?cash/total*100:0}}
+
+/* Monthly returns, complete months only (the month a series was fetched in is still running). */
+function monthRets(sym,type){const r=D.hist[(type==='crypto'?'crypto:':'stock:')+sym];if(!r||!r.m)return null;const end=r.fetched||ym(new Date(r.t)),out={};
+  const ks=Object.keys(r.m).filter(k=>k<end).sort();
+  for(let i=1;i<ks.length;i++){const [y,m]=ks[i-1].split('-').map(Number),nx=m===12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0');if(ks[i]===nx)out[ks[i]]=r.m[ks[i]].c/r.m[ks[i-1]].c-1}
+  return out}
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const cov=(a,b)=>{const x=mean(a),y=mean(b);return a.reduce((s,v,i)=>s+(v-x)*(b[i]-y),0)/(a.length-1)};
+function riskStats(P){
+  const months=[];{const n=new Date();for(let i=36;i>=1;i--)months.push(ym(new Date(n.getFullYear(),n.getMonth()-i,1)))}
+  const spy=monthRets('SPY','stock'),cand=P.list.map(p=>({p,r:p.type==='manual'?null:monthRets(p.sym,p.type)}));
+  /* all series must cover the same run of months, ending at the newest month every usable series has */
+  const len=r=>{let e=months.length-1;while(e>=0&&!(months[e] in r))e--;let n=0;for(let i=e;i>=0&&months[i] in r;i--)n++;return{e,n}};
+  const ok=cand.filter(c=>{if(!c.r)return false;const l=len(c.r);c.l=l;return l.n>=24&&l.e>=months.length-3}),miss=P.list.filter(p=>!ok.some(c=>c.p===p));
+  const covV=ok.reduce((s,c)=>s+c.p.value,0),base=covV+P.cash,cover=P.total>0?base/P.total*100:0;
+  if(!ok.length||base<=0)return{miss,cover,ok:false};
+  const e=Math.min(...ok.map(c=>c.l.e)),s=Math.max(...ok.map(c=>c.l.e-c.l.n+1)),win=months.slice(s,e+1);if(win.length<20)return{miss,cover,ok:false};
+  for(const c of ok){c.s=win.map(m=>c.r[m]);c.w=c.p.value/base}
+  const port=win.map((_,i)=>ok.reduce((t,c)=>t+c.w*c.s[i],0)),vr=cov(port,port);
+  let lv=1,pk=1,dd=0;for(const r of port){lv*=1+r;pk=Math.max(pk,lv);dd=Math.min(dd,lv/pk-1)}
+  let beta=NaN;if(spy&&win.every(m=>m in spy)){const x=win.map(m=>spy[m]);beta=cov(port,x)/cov(x,x)}
+  const contrib=ok.map(c=>({sym:c.p.sym,w:c.w*100,risk:vr>0?c.w*cov(c.s,port)/vr*100:0})).sort((a,b)=>b.risk-a.risk);
+  return{ok:true,miss,cover,n:win.length,vol:Math.sqrt(vr*12)*100,dd:dd*100,worst:Math.min(...port)*100,beta,contrib}}
+
+function planTrades(){return pkeys('trade:').map(id=>({id,...pget('trade:'+id)})).filter(t=>t.symbol&&t.qty>0).sort((a,b)=>(a.at||0)-(b.at||0))}
+function symPrice(sym,type){const h=D.holdings.find(h=>h.symbol===sym&&(!type||h.type===type));if(h){const p=price(h);if(isFinite(p))return p}const q=D.prices[(type==='crypto'?'crypto:'+(COINS[sym]||sym.toLowerCase()):'stock:'+sym)];return q&&q.price>0?q.price:NaN}
+const tradePx=t=>t.px>0?+t.px:symPrice(t.symbol,t.type);
+function guessType(sym,acct){const h=D.holdings.find(h=>h.symbol===sym&&!cashKind(h));if(h)return h.type;const inA=D.holdings.filter(h=>hkey(h)===acct&&!cashKind(h));return COINS[sym]&&inA.length&&inA.every(h=>h.type==='crypto')?'crypto':'stock'}
+function addTrade(t){pset('trade:'+uid(),{side:t.side,symbol:t.symbol,acct:t.acct,qty:t.qty,px:t.px||null,type:t.type||guessType(t.symbol,t.acct),why:t.why||'',at:now()})}
+/* Applies one trade to a list of holdings (copies); used for the preview and for recording. */
+function applyTrade(H,t,px){const amt=t.qty*px,[b,...rest]=t.acct.split(' · '),a=rest.join(' · '),T=now();
+  const mine=H.filter(h=>hkey(h)===t.acct&&h.symbol===t.symbol&&!cashKind(h));
+  if(t.side==='sell'){let left=t.qty;for(const h of mine){const q=Math.min(left,h.qty);if(q<=0)continue;if(h.cost>0)h.cost=h.cost*(1-q/h.qty);h.qty=h.qty-q;if(h.qty<1e-9)h.qty=0;h.updatedAt=T;left-=q}}
+  else if(mine.length){const h=mine[0];h.qty+=t.qty;if(h.cost>0)h.cost+=amt;h.updatedAt=T}
+  else H.push({id:uid(),broker:b,account:a,symbol:t.symbol,name:'',qty:t.qty,cost:amt,type:t.type||'stock',manualPrice:null,csvPrice:px,cgId:null,updatedAt:T});
+  let c=H.find(h=>hkey(h)===t.acct&&h.type==='cash');if(!c)H.push(c={id:uid(),broker:b,account:a,symbol:'CASH',name:'',qty:0,cost:0,type:'cash',manualPrice:null,csvPrice:null,cgId:null,updatedAt:T});
+  c.qty+=t.side==='sell'?amt:-amt;c.cost=c.qty;c.updatedAt=T}
+const roundQ=(q,type)=>type==='crypto'?Math.ceil(q*1e6)/1e6:Math.ceil(q-1e-9);
+/* Sells $amt of a position, largest account first. */
+function planSell(p,amt,why){const px=p.value/p.qty;let q=roundQ(amt/px,p.type);const m=new Map();for(const h of p.parts)m.set(hkey(h),(m.get(hkey(h))||0)+h.qty);
+  let n=0;for(const [acct,have] of [...m].sort((a,b)=>b[1]-a[1])){if(q<=0)break;const x=Math.min(q,have);addTrade({side:'sell',symbol:p.sym,acct,qty:x,type:p.type,why});q-=x;n++}return n}
+function hasPlan(sym){return planTrades().some(t=>t.symbol===sym)}
+
+function alerts(P){const out=[],add=(o,kind,label,title,text,btn,data)=>out.push({o,kind,label,title,text,btn,data});
+  const lim=rule('maxPos'),amt=(w,l)=>(w-l)/100*P.total;
+  for(const p of P.list)if(p.type==='stock'&&!isFund(p.sym)&&p.w>lim)add(1,'lim','Limit',`${p.sym} is ${p1(p.w)} of your portfolio`,`Your limit for one stock is ${lim}%. That is ${usd(amt(p.w,lim),0)} over.`,'Plan sale to limit',{a:'trim',s:p.k,v:lim});
+  const ind={};for(const p of P.list){const i=p.type==='stock'&&!isFund(p.sym)&&D.fund[p.sym]&&D.fund[p.sym].ind;if(i)(ind[i]=ind[i]||[]).push(p)}
+  for(const [i,l] of Object.entries(ind)){const w=l.reduce((s,p)=>s+p.w,0);if(w>rule('maxInd'))add(2,'lim','Limit',`${i} is ${p1(w)} of your portfolio`,`Your limit for one industry is ${rule('maxInd')}%. Holdings: ${l.map(p=>p.sym).join(', ')}. Funds are not looked through.`)}
+  const cw=P.list.filter(p=>p.type==='crypto').reduce((s,p)=>s+p.w,0);if(cw>rule('maxCrypto'))add(2,'lim','Limit',`Crypto is ${p1(cw)} of your portfolio`,`Your limit is ${rule('maxCrypto')}%. That is ${usd(amt(cw,rule('maxCrypto')),0)} over.`);
+  if(P.cashW<rule('minCash'))add(2,'lim','Limit',`Cash is ${p1(P.cashW)} of your portfolio`,`You want at least ${rule('minCash')}%, which is ${usd(rule('minCash')/100*P.total-P.cash,0)} more.`);
+  if(P.cashW>rule('maxCash'))add(3,'lim','Limit',`Cash is ${p1(P.cashW)} of your portfolio`,`You want at most ${rule('maxCash')}%. ${usd(P.cash-rule('maxCash')/100*P.total,0)} is above that.`);
+  const syms=new Set([...pkeys('below:'),...pkeys('above:')]);
+  for(const s of syms){const px=symPrice(s),lo=pget('below:'+s),hi=pget('above:'+s);if(!isFinite(px))continue;
+    if(lo>0&&px<=lo)add(1,'lvl','Your level',`${s} is at ${usd(px)}, at or below your buy level`,`You set ${usd(+lo)}.`,'Start a buy',{a:'form',s,v:'buy'});
+    if(hi>0&&px>=hi&&P.list.some(p=>p.sym===s))add(1,'lvl','Your level',`${s} is at ${usd(px)}, at or above your sell level`,`You set ${usd(+hi)}.`,'Start a sale',{a:'form',s,v:'sell'})}
+  for(const s of pkeys('target:')){const p=P.list.find(p=>p.sym===s),w=p?p.w:0,t=+pget('target:'+s),d=w-t;if(Math.abs(d)>rule('band'))add(3,'lvl','Target',`${s} is ${p1(w)}, your target is ${p1(t)}`,`${usd(Math.abs(d)/100*P.total,0)} ${d>0?'above':'below'} target.`,d>0?'Plan sale to target':'Start a buy',d>0?{a:'trim',s:p.k,v:t}:{a:'form',s,v:'buy',q:-d/100*P.total})}
+  for(const p of P.list){if(p.cost>0){const g=(p.value/p.cost-1)*100;if(g<=-rule('maxLoss'))add(3,'','Review',`${p.sym} is down ${p1(-g)} from what you paid`,`Your review point is ${rule('maxLoss')}%. Worth checking whether your reason for holding it still stands.`)}
+    const e=D.fund[p.sym]&&D.fund[p.sym].earn;if(p.type==='stock'&&e){const n=Math.round((Date.parse(e+'T12:00')-Date.parse(today()+'T12:00'))/864e5);if(n>=0&&n<=rule('earnDays'))add(4,'','Earnings',`${p.sym} is due to report on ${new Date(e+'T12:00').toLocaleDateString([], {day:'numeric',month:'short'})}`,`It is ${p1(p.w)} of your portfolio. Prices often move sharply on results.`)}
+    if(p.w>=5&&p.type==='stock'&&!priced(p.h))add(4,'','Data',`${p.sym} has no live price`,`It is ${p1(p.w)} of your portfolio and uses a typed or CSV price, so every figure here is only as current as that price.`)}
+  return out.sort((a,b)=>a.o-b.o)}
+
+function renderRisk(){if(view!=='risk')return;
+  /* keep whatever is being typed when a background sync or refresh redraws */
+  const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.pk,fv=fk?ae.value:null;
+  const P=positions(),R=riskStats(P),al=alerts(P);
+  $('rkList').innerHTML=!D.holdings.length?'<p class="mute">Add holdings on the Portfolio tab first.</p>':al.length?al.map((x,i)=>`<div class="rk-item"><span class="rk-tag ${x.kind}">${x.label}</span><div><b>${esc(x.title)}</b><small>${esc(x.text)}</small></div>${x.btn?(x.data.a==='trim'&&P.list.some(p=>p.k===x.data.s&&hasPlan(p.sym))?'<span class="mute">In your plan</span>':`<button data-al="${i}">${x.btn}</button>`):''}</div>`).join(''):'<p class="mute">Nothing breaks your rules or has reached a level you set.</p>';
+  $('rkList').onclick=e=>{const i=e.target.dataset.al;if(i===undefined)return;const d=al[+i].data;
+    if(d.a==='trim'){const p=positions().list.find(p=>p.k===d.s);if(p){planSell(p,p.value-d.v/100*positions().total,al[+i].title);changed();$('planBand').scrollIntoView()}}
+    else startTrade(d.v,d.s,d.q)};
+  const single=P.list.filter(p=>p.type!=='manual'&&!isFund(p.sym)),top=single[0],t5=P.list.slice(0,5).reduce((s,p)=>s+p.w,0);
+  const tile=(k,v,d)=>`<div><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  $('rkTiles').innerHTML=tile('Largest single asset',top?p1(top.w):'–',top?esc(top.sym)+', funds not counted':'Funds only')+tile('Top five holdings',p1(t5),'of the whole portfolio')
+    +tile('Yearly swing',R.ok?p1(R.vol):'–',(R.ok&&R.cover<99?`volatility a year, for the ${R.cover.toFixed(0)}% with history`:'volatility, annualised'))+tile('Worst fall',R.ok?p1(R.dd):'–',R.ok?`peak to trough, ${R.n} months${R.cover<99?', same part':''}`:'needs price history')
+    +tile('Market sensitivity',R.ok&&isFinite(R.beta)?R.beta.toFixed(2):'–','beta to SPY; 1.00 moves with it');
+  const mx=R.ok?Math.max(...R.contrib.map(c=>Math.max(c.w,c.risk)),1):1;
+  $('rkContrib').innerHTML=`<h3>Where the risk comes from${R.ok&&R.cover<99?` (within the ${R.cover.toFixed(0)}% that has price history)`:''}</h3>`+(R.ok?`<p class="rk-key"><i></i>Share of money<i class="r"></i>Share of risk</p>`+R.contrib.slice(0,8).map(c=>`<div class="rk-pair"><span class="nm">${esc(c.sym)}</span><span class="bs"><i style="width:${Math.max(0,c.w/mx*100).toFixed(1)}%"></i><i style="width:${Math.max(0,c.risk/mx*100).toFixed(1)}%"></i></span><span class="pc">${p1(c.w)} / ${p1(c.risk)}</span></div>`).join(''):'<p class="mute">Appears once enough price history has loaded.</p>');
+  $('rkStress').innerHTML='<h3>What a fall could cost</h3><div class="scroll"><table id="stressTbl"><thead><tr><th>If</th><th>Estimated change</th></tr></thead><tbody>'
+    +[10,20,30].map(x=>`<tr><td>US market falls ${x}%</td><td>${R.ok&&isFinite(R.beta)?sgn(-x/100*R.beta*P.total*R.cover/100)+' ('+p1(-x*R.beta*R.cover/100)+')':'–'}</td></tr>`).join('')
+    +(top?`<tr><td>${esc(top.sym)} alone falls 40%</td><td>${sgn(-.4*top.value)} (${p1(-.4*top.w)})</td></tr>`:'')+'</tbody></table></div>';
+  $('rkNote').textContent=[R.ok?`Based on ${R.n} complete months of prices, as if you had held today's mix throughout. It covers ${p1(R.cover)} of your portfolio by value${R.miss.length?`; left out for lack of history: ${R.miss.map(p=>`${p.sym} (${p1(p.w)})`).join(', ')}, so market-fall losses are understated`:''}.`:(getAvKey()?'Price history is still loading, up to about 24 symbols a day on the free plan.':'Add an Alpha Vantage key on the Portfolio tab to load price history.')+(R.miss.length?` Waiting for: ${R.miss.map(p=>p.sym).join(', ')}.`:''),'Past swings do not predict future ones.',histMsg].filter(Boolean).join(' ');
+  renderPlan(P,R);renderReview(P,R);
+  $('rulesBox').innerHTML=Object.entries(RULES).map(([k,[l]])=>`<label>${l}<input type="number" min="0" step="any" inputmode="decimal" data-pk="rule:${k}" value="${rule(k)}"></label>`).join('');
+  if(fk){const el=[...document.querySelectorAll('#riskView [data-pk]')].find(x=>x.dataset.pk===fk);if(el){el.focus({preventScroll:true});if(el.value!==fv)el.value=fv}}}
+
+function renderPlan(P,R){
+  const accts=[...new Set(D.holdings.map(hkey))].sort(),cur=$('trAcct').value;$('trAcct').innerHTML=accts.map(a=>`<option>${esc(a)}</option>`).join('');if(accts.includes(cur))$('trAcct').value=cur;
+  $('symList').innerHTML=[...new Set([...P.list.map(p=>p.sym),...watchSyms()])].map(s=>`<option value="${esc(s)}">`).join('');
+  const T=planTrades();if(!T.length){$('trOut').innerHTML='<p class="mute">No trades planned. Add one above, or use a button in the list at the top.</p>';return}
+  const H=D.holdings.map(h=>({...h})),warn=[],before=cashByAcct(D.holdings);
+  for(const t of T){const px=tradePx(t);if(!(px>0)){warn.push(`${t.symbol} has no price, so it is left out of the estimate. Type one when adding it.`);continue}
+    if(t.side==='sell'){const have=H.filter(h=>hkey(h)===t.acct&&h.symbol===t.symbol).reduce((s,h)=>s+h.qty,0);if(t.qty>have+1e-9){warn.push(`${t.acct} holds only ${qf(have)} ${t.symbol}; the plan sells ${qf(t.qty)}. That sale is left out of the estimate.`);continue}}
+    applyTrade(H,t,px)}
+  const after=cashByAcct(H),touched=[...new Set(T.map(t=>t.acct))];
+  for(const a of touched)if((after[a]||0)<-0.005)warn.push(`${a} would be short of cash by ${usd(-after[a],0)}.`);
+  const P2=positions(H),R2=riskStats(P2),big=X=>{const x=X.list.filter(p=>p.type!=='manual'&&!isFund(p.sym))[0];return x?`${x.sym} ${p1(x.w)}`:'–'};
+  $('trOut').innerHTML=`<div class="scroll"><table id="trTbl"><thead><tr><th>Action</th><th>Symbol</th><th>Account</th><th>Quantity</th><th>Price</th><th>Amount</th><th></th></tr></thead><tbody>${T.map(t=>{const px=tradePx(t);return `<tr><td><b>${t.side==='sell'?'Sell':'Buy'}</b></td><td>${esc(t.symbol)}</td><td>${esc(t.acct)}</td><td>${qf(+t.qty)}</td><td>${usd(px)}</td><td>${usd(px*t.qty,0)}</td><td><button data-done="${esc(t.id)}">Record as done</button> <button data-drop="${esc(t.id)}">Remove</button></td></tr>`}).join('')}</tbody></table></div>
+    ${[...new Set(warn)].map(w=>`<p class="rk-warn">${esc(w)}</p>`).join('')}
+    <div class="rk-two" style="margin-top:14px"><div><h3>If you made these trades</h3><table id="baTbl"><thead><tr><th></th><th>Now</th><th>After</th></tr></thead><tbody>
+    <tr><td>Largest single asset</td><td>${esc(big(P))}</td><td>${esc(big(P2))}</td></tr><tr><td>Cash</td><td>${p1(P.cashW)}</td><td>${p1(P2.cashW)}</td></tr>
+    <tr><td>Yearly swing</td><td>${R.ok?p1(R.vol):'–'}</td><td>${R2.ok?p1(R2.vol):'–'}</td></tr><tr><td>Market sensitivity</td><td>${R.ok&&isFinite(R.beta)?R.beta.toFixed(2):'–'}</td><td>${R2.ok&&isFinite(R2.beta)?R2.beta.toFixed(2):'–'}</td></tr></tbody></table></div>
+    <div><h3>Cash in each account</h3>${touched.map(a=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:7px 0;border-bottom:1px solid var(--line)"><span>${esc(a)}</span><span style="white-space:nowrap">${usd(before[a]||0,0)} → ${usd(after[a]||0,0)}</span></div>`).join('')}</div></div>
+    <div class="row"><button id="trCopy">Copy plan</button><button id="trClear">Clear plan</button></div>
+    <p class="rk-note">Estimates use the latest prices and leave out fees and tax. Place the orders with your broker, then use "Record as done" to update your holdings here, or re-import that account. Do one or the other, not both.</p>`}
+function cashByAcct(H){const m={};for(const h of H)if(cashKind(h))m[hkey(h)]=(m[hkey(h)]||0)+h.qty*price(h);return m}
+
+function renderReview(P,R){const rk={};if(R.ok)for(const c of R.contrib)rk[c.sym]=c.risk;
+  const list=P.list.map(p=>({s:p.sym,p})).concat(watchSyms().filter(s=>!P.list.some(p=>p.sym===s)).map(s=>({s,p:null})));
+  const inp=(k,lab)=>{const v=pget(k);return `<input type="number" min="0" step="any" inputmode="decimal" data-pk="${esc(k)}" aria-label="${esc(lab)}" value="${v===null?'':+v}">`};
+  $('revTbl').innerHTML=`<thead><tr>${['Symbol','Weight','Risk share','Gain','52-week range','P/E','Beta','Analysts','Earnings','Target %','Buy below $','Sell above $'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>`+(list.map(({s,p})=>{const f=(!p||p.type==='stock')&&D.fund[s]||{},px=p?p.value/p.qty:symPrice(s),g=p&&p.cost>0?(p.value/p.cost-1)*100:NaN;
+    const pos=f.hi>f.lo&&px>0?Math.min(100,Math.max(0,(px-f.lo)/(f.hi-f.lo)*100)):NaN,n=f.rec?f.rec.b+f.rec.h+f.rec.s:0;
+    return `<tr><td><b>${esc(s)}</b>${p?'':` <button data-unwatch="${esc(s)}" aria-label="Stop watching ${esc(s)}">Unwatch</button>`}<span class="nm">${esc(p?p.name||f.name||'':'Watching · '+usd(px))}</span>${p&&p.type==='stock'?`<label style="display:flex;align-items:center;gap:6px;font-size:12px;min-height:28px"><input type="checkbox" data-fund="${esc(s)}" ${isFund(s)?'checked':''} style="width:16px;min-height:16px;padding:0"> Fund</label>`:''}</td>
+    <td>${p?p1(p.w):'–'}</td><td>${s in rk?p1(rk[s]):'–'}</td><td class="${cls(g)}">${pct(g)}</td>
+    <td>${isFinite(pos)?`<span class="rk-rng"><i style="left:calc(${pos.toFixed(0)}% - 1px)"></i></span><span class="nm">${usd(f.lo)} – ${usd(f.hi)}</span>`:'–'}</td><td>${f.pe>0?f.pe.toFixed(1):'–'}</td><td>${isFinite(f.beta)&&f.beta!==null?(+f.beta).toFixed(2):'–'}</td>
+    <td>${n?`${f.rec.b} / ${f.rec.h} / ${f.rec.s}<span class="nm">buy / hold / sell</span>`:'–'}</td><td>${f.earn&&f.earn>=today()?new Date(f.earn+'T12:00').toLocaleDateString([], {day:'numeric',month:'short'}):'–'}</td>
+    <td>${inp('target:'+s,'Target percent for '+s)}</td><td>${inp('below:'+s,'Buy level for '+s)}</td><td>${inp('above:'+s,'Sell level for '+s)}</td></tr>`}).join('')||'<tr><td class="empty mute" colspan="12">Nothing to review yet.</td></tr>')+'</tbody>';
+  const ts=pkeys('target:').reduce((s,k)=>s+ +pget('target:'+k),0);
+  $('revNote').textContent=[resMsg,!getKey()?'Add a Finnhub key on the Portfolio tab to load ranges, ratings and earnings dates.':'',ts?`Your targets add up to ${p1(ts)}${ts>100?', which is more than 100%':''}. Anything without a target is left alone.`:'','Analyst ratings are opinions counted by Finnhub, not a signal from this app. Tick "Fund" for diversified funds so the one-stock limit skips them.'].filter(Boolean).join(' ')}
+
+function startTrade(side,sym,amt){const P=positions(),p=P.list.find(p=>p.sym===sym);$('trSide').value=side;$('trSym').value=sym;$('trPx').value='';const px=symPrice(sym);
+  const cash=cashByAcct(D.holdings),opt=p?[...new Set(p.parts.map(hkey))]:[...new Set(D.holdings.map(hkey))];
+  if(opt.length)$('trAcct').value=side==='buy'?opt.sort((a,b)=>(cash[b]||0)-(cash[a]||0))[0]:opt[0];
+  $('trQty').value=amt>0&&px>0?(p&&p.type==='crypto'?(amt/px).toFixed(6):Math.floor(amt/px)):'';$('planBand').scrollIntoView();$('trQty').focus({preventScroll:true})}
+$('trAdd').onclick=()=>{const m=t=>{$('trMsg').textContent=t},sym=$('trSym').value.trim().toUpperCase(),qty=parseFloat($('trQty').value),acct=$('trAcct').value,side=$('trSide').value,px=parseFloat($('trPx').value);
+  if(!sym)return m('Enter a symbol.');if(!(qty>0))return m('Enter a quantity above zero.');if(!acct)return m('Add an account on the Portfolio tab first.');
+  if(!(px>0)&&!(symPrice(sym)>0))return m(`There is no price for ${sym} yet. Type one in the Price box.`);
+  if(side==='sell'){const have=D.holdings.filter(h=>hkey(h)===acct&&h.symbol===sym&&!cashKind(h)).reduce((s,h)=>s+h.qty,0);if(qty>have+1e-9)return m(`${acct} holds ${qf(have)} ${sym}.`)}
+  m('');addTrade({side,symbol:sym,acct,qty,px:px>0?px:null});$('trQty').value='';$('trPx').value='';changed()};
+$('trOut').onclick=async e=>{const d=e.target.dataset||{};
+  if(d.drop){pset('trade:'+d.drop,null);changed()}
+  else if(d.done)recordTrade(d.done);
+  else if(e.target.id==='trClear'){if(await ask('Clear the plan?','<p>This removes every planned trade. Your holdings do not change.</p>',[{label:'Clear plan',value:true,pri:true},{label:'Cancel',value:false}])){for(const t of planTrades())pset('trade:'+t.id,null);changed()}}
+  else if(e.target.id==='trCopy'){const txt=planTrades().map(t=>`${t.side==='sell'?'SELL':'BUY'} ${qf(+t.qty)} ${t.symbol} in ${t.acct} (about ${usd(tradePx(t))} each)`).join('\n');try{await navigator.clipboard.writeText(txt);toast('Plan copied')}catch(x){toast('Copying was blocked by the browser')}}};
+async function recordTrade(id){const t=pget('trade:'+id);if(!t)return;const px0=tradePx(t);
+  const ok=await ask(`Record this ${t.side==='sell'?'sale':'purchase'}?`,`<p>${t.side==='sell'?'Sold':'Bought'} ${esc(t.symbol)} in ${esc(t.acct)}. Enter what your broker confirmed.</p><div class="rk-form"><label>Quantity<input id="recQ" type="number" step="any" min="0" inputmode="decimal" value="${+t.qty}"></label><label>Price ($)<input id="recP" type="number" step="any" min="0" inputmode="decimal" value="${px0>0?+px0.toFixed(4):''}"></label></div><p>This changes the holding and the cash in that account, here and on your other devices. It does not place an order.</p>`,[{label:'Record',value:true,pri:true},{label:'Cancel',value:false}]);
+  if(!ok)return;const q=parseFloat($('recQ').value),px=parseFloat($('recP').value);if(!(q>0&&px>0)){$('trMsg').textContent='Not recorded: quantity and price must both be above zero.';return}
+  if(t.side==='sell'){const have=D.holdings.filter(h=>hkey(h)===t.acct&&h.symbol===t.symbol&&!cashKind(h)).reduce((s,h)=>s+h.qty,0);if(q>have+1e-9){$('trMsg').textContent=`Not recorded: ${t.acct} holds ${qf(have)} ${t.symbol}.`;return}}
+  $('trMsg').textContent='';const old=new Map(D.holdings.map(h=>[h.id,{...h}]));applyTrade(D.holdings,{...t,qty:q},px);
+  const T=now(),gone=D.holdings.filter(h=>h.symbol===t.symbol&&hkey(h)===t.acct&&h.qty===0&&!cashKind(h));
+  for(const h of gone){D.deleted[h.id]=T;D.trash=[{h:old.get(h.id),at:T,why:'removed'},...(D.trash||[]).filter(x=>x.h.id!==h.id)]}
+  D.holdings=D.holdings.filter(h=>!gone.includes(h));pset('trade:'+id,null);changed();toast(`Recorded ${t.symbol}`)}
+$('tgtBtn').onclick=()=>{const P=positions(),band=rule('band'),cash=cashByAcct(D.holdings);let n=0,skip=[];
+  for(const s of pkeys('target:')){if(hasPlan(s))continue;const p=P.list.find(p=>p.sym===s),t=+pget('target:'+s),d=(p?p.w:0)-t;if(Math.abs(d)<=band)continue;const amt=Math.abs(d)/100*P.total;
+    if(d>0){n+=planSell(p,amt,'target');continue}
+    const px=symPrice(s),type=p?p.type:'stock',q=type==='crypto'?Math.floor(amt/px*1e6)/1e6:Math.floor(amt/px);if(!(q>0)){skip.push(s);continue}
+    const opt=p?[...new Set(p.parts.map(hkey))]:[...new Set(D.holdings.map(hkey))];addTrade({side:'buy',symbol:s,acct:opt.sort((a,b)=>(cash[b]||0)-(cash[a]||0))[0],qty:q,type,why:'target'});n++}
+  $('trMsg').textContent=(n?'':'No new trades: every target is within your allowed drift, already planned, or not set. ')+(skip.length?`No price or amount too small for ${skip.join(', ')}.`:'');if(n)changed();$('planBand').scrollIntoView()};
+$('riskView').addEventListener('change',e=>{const k=e.target.dataset.pk,f=e.target.dataset.fund;
+  if(f){pset('fund:'+f,e.target.checked);setTimeout(changed);return}
+  if(!k)return;const v=e.target.value===''?null:parseFloat(e.target.value);if(v!==null&&!(v>=0))return;pset(k,v);setTimeout(changed)});   // after focus has moved on
+$('revTbl').onclick=e=>{const s=e.target.dataset.unwatch;if(s){for(const k of ['watch:','below:','above:','target:'])if(pget(k+s)!==null)pset(k+s,null);changed()}};
+$('wAdd').onclick=()=>{const s=$('wSym').value.trim().toUpperCase();if(!s)return;$('wSym').value='';pset('watch:'+s,true);changed();loadResearch()};
+$('resBtn').onclick=()=>loadResearch(true);
+
+/* ---------- research data (Finnhub, free endpoints; about 50 calls a minute) ---------- */
+async function loadResearch(force){if(resRunning)return;const k=getKey();if(!k||!navigator.onLine){if(force){resMsg=k?'You are offline.':'';renderRisk()}return}resRunning=true;$('resBtn').disabled=true;
+  const say=t=>{resMsg=t;const el=$('revNote');if(el&&view==='risk')renderRisk()};
+  const get=async path=>{for(let i=0;i<2;i++){const r=await fetch('https://finnhub.io/api/v1'+path+(path.includes('?')?'&':'?')+'token='+encodeURIComponent(k));await sleep(1250);if(r.status===429){await sleep(20000);continue}if(r.status===401)throw new Error('Finnhub refused the key.');if(!r.ok)return null;return r.json()}throw new Error('Finnhub rate limit reached. Try again in a minute.')};
+  try{const w=new Set(watchSyms()),syms=[...new Set([...D.holdings.filter(h=>h.type==='stock'&&!cashKind(h)).map(h=>h.symbol),...w])].filter(s=>force||!(D.fund[s]&&now()-D.fund[s].t<24*3600e3));
+    for(let i=0;i<syms.length;i++){const s=syms[i],q=encodeURIComponent(s),o=D.fund[s]||{},n={...o,t:now()};say(`Loading research data: ${s} (${i+1} of ${syms.length}).`);
+      if(w.has(s)&&!(D.prices['stock:'+s]&&now()-D.prices['stock:'+s].t<3600e3)){const j=await get('/quote?symbol='+q);if(j&&j.c>0)D.prices['stock:'+s]={price:j.c,prev:j.pc,t:now()}}
+      const m=await get('/stock/metric?metric=all&symbol='+q);
+      if(m&&m.metric){const x=m.metric,f=v=>typeof v==='number'&&isFinite(v)?v:null;Object.assign(n,{hi:f(x['52WeekHigh']),lo:f(x['52WeekLow']),beta:f(x.beta),pe:f(x.peTTM??x.peBasicExclExtraTTM)})}
+      const live=D.prices['stock:'+s],us=live&&live.src!=='av';
+      if(us){if(!(o.tp&&now()-o.tp<7*864e5)){const p=await get('/stock/profile2?symbol='+q);if(p){n.etf=!p.name;n.ind=p.finnhubIndustry||null;n.name=p.name||null;n.tp=now()}
+          const r=await get('/stock/recommendation?symbol='+q);if(Array.isArray(r)&&r[0])n.rec={b:(+r[0].strongBuy||0)+(+r[0].buy||0),h:+r[0].hold||0,s:(+r[0].sell||0)+(+r[0].strongSell||0),p:String(r[0].period||'')}}
+        if(!n.etf){const c=await get(`/calendar/earnings?from=${today()}&to=${ymd(new Date(now()+90*864e5))}&symbol=${q}`);const ds=((c&&c.earningsCalendar)||[]).map(x=>x.date).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort();n.earn=ds[0]||null}}
+      D.fund[s]=n;saveLocal()}
+    resMsg='';if(syms.length)changed();else renderRisk()}
+  catch(e){resMsg='Research data stopped: '+(e instanceof TypeError?'could not reach Finnhub.':e.message);changed()}
+  finally{resRunning=false;$('resBtn').disabled=false}}
+
+function setView(v){view=v==='risk'?'risk':'main';document.body.classList.toggle('v-risk',view==='risk');$('mainView').hidden=view==='risk';$('riskView').hidden=view!=='risk';
+  for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.v===view);lsSet('pf.view',view);if(view==='risk'){renderRisk();loadResearch()}else draw()}
+$('tabs').onclick=e=>{if(e.target.dataset.v)setView(e.target.dataset.v)};
+
 /* ---------- price refresh ---------- */
 async function refresh(){
-  const key=getKey();const stocks=[...new Set(D.holdings.filter(h=>h.type==='stock'&&!cashKind(h)).map(h=>h.symbol))];
+  const key=getKey();const stocks=[...new Set([...D.holdings.filter(h=>h.type==='stock'&&!cashKind(h)).map(h=>h.symbol),...watchSyms()])];
   const coins=[...new Set(D.holdings.filter(h=>h.type==='crypto').map(h=>h.cgId||COINS[h.symbol]||h.symbol.toLowerCase()))];
   if(!stocks.length&&!coins.length){status('Nothing to price yet.');return}
   if(!navigator.onLine){status('Offline. Prices will refresh when you are back online.');return}
@@ -592,7 +854,7 @@ function detectSource(text,fileName){
   return{broker,account}}
 function impWarn(){const b=$('impBroker').value.trim(),a=$('impAcct').value.trim()||'Main';const n=D.holdings.filter(h=>hkey(h)===akey(b,a)).length;
   $('impWarn').textContent=b?(n?`Replaces the ${n} holding${n>1?'s':''} currently in ${akey(b,a)}. Other accounts are not touched.`:`Creates a new account: ${akey(b,a)}.`):'Choose the broker and give this account a name.'}
-$('importBtn').onclick=()=>$('csvFile').click();
+$('importBtn').onclick=()=>{setView('main');$('csvFile').click()};
 $('csvFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const text=await file.text();const list=parseHoldings(text);
   if(!list||!list.length){status(`Couldn't find a Symbol and Quantity table in ${file.name}.`);return}
   const src=detectSource(text,file.name);if(list.broker)src.broker=list.broker;if(list.account)src.account=list.account;
@@ -655,7 +917,7 @@ $('apiKey').value=getKey();$('saveKey').onclick=async()=>{const k=$('apiKey').va
 /* ---------- backup / restore / sample / erase ---------- */
 $('backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='portfolio-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('restoreBtn').onclick=()=>$('restoreFile').click();
-function replaceAll(nd){const t=now();nd.holdings.forEach(h=>h.updatedAt=t);nd.history.forEach(x=>x.t=t);nd.deleted={};nd.replaced={};nd.resetAt=t;D=nd;changed()}
+function replaceAll(nd){const t=now();nd.holdings.forEach(h=>h.updatedAt=t);nd.history.forEach(x=>x.t=t);for(const x of Object.values(nd.plan))x.t=t;nd.deleted={};nd.replaced={};nd.resetAt=t;D=nd;changed()}
 $('restoreFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.holdings))throw 0;replaceAll(normalize(d));status('Backup restored.')}catch(x){status('That file is not a backup from this page.')}};
 $('sample').onclick=()=>{if(D.holdings.length&&!$('sample').dataset.ok){$('sample').dataset.ok=1;$('sample').textContent='Click again to replace your data';return}
   const D_=n=>{const x=new Date();x.setDate(x.getDate()-n);return ymd(x)};
@@ -751,7 +1013,7 @@ async function firstLink(remote){
     [{label:'Use the OneDrive copy',value:'remote',pri:true},{label:"Use this device's copy",value:'local'},{label:'Merge both',value:'merge'}]);
   if(choice==='remote'){D=rd;saveLocal();render();return{eTag:remote.eTag,s:seq}}
   if(choice==='merge')D=mergeDocs(D,rd,Infinity).doc;
-  else{const t=now();D.holdings.forEach(h=>h.updatedAt=t);D.history.forEach(x=>x.t=t);D.deleted={};D.replaced={};D.resetAt=t} // this copy wins on every device
+  else{const t=now();D.holdings.forEach(h=>h.updatedAt=t);D.history.forEach(x=>x.t=t);for(const x of Object.values(D.plan))x.t=t;D.deleted={};D.replaced={};D.resetAt=t} // this copy wins on every device
   saveLocal();render();const s=seq,r=await push(remote.eTag);return r.conflict?'retry':{eTag:r.eTag,s}}
 async function askConflicts(list){
   const f=h=>`${h.qty.toLocaleString('en-US',{maximumFractionDigits:6})} units${h.cost!=null?', cost '+usd(h.cost):''}${h.manualPrice!=null?', price '+usd(h.manualPrice):''} (${esc(h.broker)} · ${esc(h.account)})`;
@@ -814,7 +1076,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- start ---------- */
 if(IN_FRAME){document.documentElement.style.display='none'}
 else{
-  fill(null);render();renderSync();
+  fill(null);render();renderSync();setView(lsGet('pf.view'));
   (async()=>{try{await initAuth()}catch(e){setSync('error',e.message)}
     setTimeout(loadHistory,8000);
     if(getKey()&&D.holdings.length&&now()-D.lastRefresh>15*60e3&&document.visibilityState!=='hidden')refresh()})();
