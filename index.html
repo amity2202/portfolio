@@ -206,6 +206,9 @@ dialog ul{padding-left:18px;margin:8px 0}
     <label>Finnhub API key (stock and ETF prices)<input id="apiKey" type="password" autocomplete="off" placeholder="paste your free key"></label>
     <p class="mute" style="font-size:14px">Get a free key at <a href="https://finnhub.io/register" style="color:var(--rose)">finnhub.io</a> (finnhub.io/register). The key stays on this device only; it is never sent to OneDrive, so enter it once on each device. Crypto prices come from CoinGecko and need no key. Anything a source can't price falls back to the price you type for it, or the price in your CSV.</p>
     <div class="row" style="align-items:center"><button id="saveKey">Save key</button><span id="keyMsg" role="status" aria-live="polite" style="font-size:14px;flex:1 1 220px"></span></div>
+    <label style="margin-top:14px">Alpha Vantage API key (mutual funds and symbols Finnhub can't price)<input id="avKey" type="password" autocomplete="off" placeholder="optional: paste your free key"></label>
+    <p class="mute" style="font-size:14px">Free key at <a href="https://www.alphavantage.co/support/#api-key" style="color:var(--rose)">alphavantage.co</a>. Used only for symbols Finnhub refuses (such as PPQZX). The free plan allows 25 requests a day, so each symbol is looked up at most once every 12 hours and at most 5 per refresh. Kept on this device only.</p>
+    <div class="row" style="align-items:center"><button id="saveAvKey">Save key</button><span id="avMsg" role="status" aria-live="polite" style="font-size:14px;flex:1 1 220px"></span></div>
     <details><summary>How to export from your brokers</summary>
       <p class="mute" style="font-size:14px">Charles Schwab: open Positions for an account and use the export button to download a CSV.<br>Interactive Brokers: run an Activity statement (or a Flex Query with Open Positions) in CSV format.<br>Any other broker: any CSV with a Symbol column and a Quantity column works. Cost basis, price and market value columns are picked up when present.<br>Import one CSV per account and give each a broker and an account name (for example Charles Schwab · Roth IRA). Re-import an account after you trade; it replaces only that broker account.</p>
     </details>
@@ -223,7 +226,7 @@ dialog ul{padding-left:18px;margin:8px 0}
 /* If MSAL loads this page inside its hidden token-renewal iframe, do nothing. */
 const IN_FRAME=(()=>{try{return window.top!==window.self}catch(e){return true}})();
 
-const LS_DATA='pf.v2',LS_OLD='pf.v1',LS_KEY='pf.finnhubKey',LS_SYNC='pf.sync',LS_PENDING='pf.authPending',LS_AUTO='pf.autoAuthAt';
+const LS_DATA='pf.v2',LS_OLD='pf.v1',LS_KEY='pf.finnhubKey',LS_AVKEY='pf.alphaVantageKey',LS_SYNC='pf.sync',LS_PENDING='pf.authPending',LS_AUTO='pf.autoAuthAt';
 const AUTHORITY='https://login.microsoftonline.com/consumers';
 const SCOPES=['https://graph.microsoft.com/Files.ReadWrite.AppFolder'];
 const FILE_NAME='portfolio.json';
@@ -245,7 +248,16 @@ const fmtTime=t=>t?new Date(t).toLocaleString([], {dateStyle:'medium',timeStyle:
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const getKey=()=>{try{return localStorage.getItem(LS_KEY)||''}catch(e){return ''}};
+const getAvKey=()=>{try{return localStorage.getItem(LS_AVKEY)||''}catch(e){return ''}};
 const status=t=>{$('status').textContent=t};
+const avMsg=(t,bad)=>{const el=$('avMsg');if(!el)return;el.textContent=t;el.className=bad?'down':'up'};
+async function avQuote(s,k){try{const j=await fetch('https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol='+encodeURIComponent(s)+'&apikey='+encodeURIComponent(k)).then(r=>r.json());
+    const q=j&&j['Global Quote'],px=q?parseFloat(q['05. price']):NaN;
+    if(px>0){D.prices['stock:'+s]={price:px,prev:parseFloat(q['08. previous close'])||0,t:now(),src:'av',asOf:q['07. latest trading day']||''};return{ok:true,price:px,asOf:q['07. latest trading day']||''}}
+    if(j&&(j.Information||j.Note))return{stop:true,msg:'Alpha Vantage: '+String(j.Information||j.Note).slice(0,200)};
+    if(j&&j['Error Message'])return{stop:/apikey/i.test(j['Error Message']),msg:'Alpha Vantage refused the request: '+String(j['Error Message']).slice(0,160)};
+    return{msg:'Alpha Vantage has no quote for '+s+'.'}}
+  catch(e){return{stop:true,msg:'Could not reach Alpha Vantage from this browser.'}}}
 const keyMsg=(t,bad)=>{const el=$('keyMsg');el.textContent=t;el.className=bad?'down':'up'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -388,7 +400,7 @@ function renderTable(list){
   const val=(x,k)=>k==='symbol'?x.h.symbol:k==='account'?x.acct+' '+x.acctSub:k==='qty'?x.h.qty:k==='price'?price(x.h):k==='w'?x.value:x[k];
   list.sort((a,b)=>{const ca=cashKind(a.h)?0:1,cb=cashKind(b.h)?0:1;if(ca!==cb)return ca-cb;const A=val(a,sortKey),B=val(b,sortKey);if(typeof A==='string')return A.localeCompare(B)*sortDir;return((isFinite(A)?A:-Infinity)-(isFinite(B)?B:-Infinity))*sortDir});
   $('tbl').innerHTML=`<thead><tr>${cols.map(([k,l])=>`<th data-k="${k}">${l}${k&&k===sortKey?(sortDir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+list.map((x,i)=>{const h=x.h,p=price(h),ck=cashKind(h),sep=ck&&i<list.length-1&&!cashKind(list[i+1].h)?'<tr class="sep"><td colspan="10"></td></tr>':'';const miss=!priced(h)&&h.type!=='cash'&&h.type!=='manual'&&D.lastRefresh;
-    return `<tr${ck?' class="cashrow"':''}><td><b>${esc(h.symbol)}</b>${ck?`<span class="ctag">${ck==='cash'?'Cash':'Money market'}</span>`:''}${h.name?`<span class="nm">${esc(h.name)}</span>`:''}${miss?`<span class="miss">${(D.unpriced||[]).includes(h.symbol)?'not on Finnhub free plan':'no live price'}</span>`:''}</td><td${x.title?` title="${esc(x.title)}"`:''}>${esc(x.acct)}<span class="nm">${esc(x.acctSub)}</span></td><td>${h.qty.toLocaleString('en-US',{maximumFractionDigits:6})}</td><td>${usd(p)}</td><td class="${cls(x.dp)}">${pct(x.dp)}</td><td>${usd(x.value)}</td><td>${tot&&isFinite(x.value)?(x.value/tot*100).toFixed(1)+'%':'–'}</td><td>${x.cost===null||x.cost===undefined?'–':usd(x.cost)}</td><td class="${cls(x.gain)}">${isFinite(x.gain)?sgn(x.gain)+'<span class="nm">'+pct(x.gp)+'</span>':'–'}</td><td>${h.id?`<button data-e="${esc(h.id)}">Edit</button> <button data-d="${esc(h.id)}">Remove</button>`:''}</td></tr>${sep}`}).join('')+'</tbody>';
+    return `<tr${ck?' class="cashrow"':''}><td><b>${esc(h.symbol)}</b>${ck?`<span class="ctag">${ck==='cash'?'Cash':'Money market'}</span>`:''}${h.name?`<span class="nm">${esc(h.name)}</span>`:''}${miss?`<span class="miss">${(D.unpriced||[]).includes(h.symbol)?'not on Finnhub free plan':'no live price'}</span>`:''}</td><td${x.title?` title="${esc(x.title)}"`:''}>${esc(x.acct)}<span class="nm">${esc(x.acctSub)}</span></td><td>${h.qty.toLocaleString('en-US',{maximumFractionDigits:6})}</td><td>${usd(p)}${(()=>{const q=D.prices[pkey(h)];return q&&q.src==='av'&&h.type==='stock'?`<span class="nm">Alpha Vantage${q.asOf?' · '+esc(q.asOf):''}</span>`:''})()}</td><td class="${cls(x.dp)}">${pct(x.dp)}</td><td>${usd(x.value)}</td><td>${tot&&isFinite(x.value)?(x.value/tot*100).toFixed(1)+'%':'–'}</td><td>${x.cost===null||x.cost===undefined?'–':usd(x.cost)}</td><td class="${cls(x.gain)}">${isFinite(x.gain)?sgn(x.gain)+'<span class="nm">'+pct(x.gp)+'</span>':'–'}</td><td>${h.id?`<button data-e="${esc(h.id)}">Edit</button> <button data-d="${esc(h.id)}">Remove</button>`:''}</td></tr>${sep}`}).join('')+'</tbody>';
 }
 const svg=$('chart');
 function draw(){
@@ -428,15 +440,26 @@ async function refresh(){
         if(r.status===429){keyIssue='Finnhub rate limit reached; some stocks were not priced. Try again in a minute.';break}
         const j=await r.json();if(j&&j.c>0)D.prices['stock:'+s]={price:j.c,prev:j.pc,t:now()};else missing.push(s);
       }catch(e){missing.push(s);if(i===0){keyIssue='Could not reach Finnhub from this browser; stocks were not priced.';break}}await sleep(gap)}}
+  /* Alpha Vantage fallback for symbols Finnhub can't price (free plan: 25 requests/day, 5/minute) */
+  const avKey=getAvKey(),avDone=new Set(),fb=[...new Set([...notFree,...missing.filter(s=>stocks.includes(s))])];let avNote='';
+  if(fb.length&&avKey&&!keyIssue){
+    const miss=lsGet('pf.avMiss')||{};
+    const due=fb.filter(s=>{const p=D.prices['stock:'+s];if(p&&p.src==='av'&&now()-p.t<12*3600e3){avDone.add(s);return false}return !(miss[s]&&now()-miss[s]<24*3600e3)}).slice(0,5);
+    for(let i=0;i<due.length;i++){const s=due[i];status(`Pricing ${s} with Alpha Vantage (${i+1} of ${due.length})…`);
+      const r=await avQuote(s,avKey);if(r.ok){avDone.add(s);delete miss[s]}else if(r.stop){avNote=r.msg;break}else miss[s]=now();lsSet('pf.avMiss',miss);
+      if(i<due.length-1)await sleep(1500)}}
+  if(fb.length&&!avKey)avNote='Add an Alpha Vantage key below to price '+fb.join(', ')+'.';
+  for(const arr of [notFree,missing])for(let i=arr.length-1;i>=0;i--)if(avDone.has(arr[i]))arr.splice(i,1);
   if(coins.length){status('Pricing crypto…');try{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids='+coins.map(encodeURIComponent).join(','));const j=await r.json();
     for(const c of coins){if(j[c]&&j[c].usd)D.prices['crypto:'+c]={price:j[c].usd,changePct:j[c].usd_24h_change,t:now()};else missing.push(c)}}catch(e){missing.push('crypto (CoinGecko unreachable)')}}
   D.lastRefresh=now();if(stocks.length&&!keyIssue)D.unpriced=notFree;
   const v=D.holdings.reduce((s,h)=>{const x=h.qty*price(h);return s+(isFinite(x)?x:0)},0);
   D.history=D.history.filter(h=>h.date!==today());D.history.push({date:today(),value:v,t:now()});
   changed();
+  if(avKey||fb.length)avMsg(avNote||(avDone.size?`Alpha Vantage priced ${[...avDone].join(', ')}.`:''),!!avNote);
   if(keyIssue)keyMsg(keyIssue,true);else if(stocks.length)keyMsg(`Stock prices updated ${fmtTime(now())}${notFree.length?` (${notFree.length} symbol${notFree.length>1?'s':''} not on the free plan: ${notFree.join(', ')})`:''}.`,notFree.length>0);
   if(notFree.length&&notFree.length===stocks.length&&!keyIssue)keyIssue='Finnhub\'s free plan covers none of your stock symbols (403 for every one).';
-  status([keyIssue,notFree.length?`Not on Finnhub's free plan: ${notFree.join(', ')}; using your typed or CSV price (Edit a holding to set one).`:'',missing.length?`No live price for ${missing.join(', ')}; using your typed or CSV price.`:'',!keyIssue&&!missing.length&&!notFree.length?'Updated.':''].filter(Boolean).join(' '));
+  status([keyIssue,avNote,notFree.length?`Not on Finnhub's free plan: ${notFree.join(', ')}; using your typed or CSV price (Edit a holding to set one).`:'',missing.length?`No live price for ${missing.join(', ')}; using your typed or CSV price.`:'',!keyIssue&&!missing.length&&!notFree.length?'Updated.':''].filter(Boolean).join(' '));
   }finally{$('refreshBtn').disabled=false}
 }
 
@@ -524,6 +547,15 @@ function renderTrash(){const tr=D.trash||[];$('trashBox').hidden=!tr.length;if(!
 $('trashTbl').onclick=e=>{const id=e.target.dataset&&e.target.dataset.restore;if(id)restoreHolding(id)};
 function toast(t,undo){const el=$('toast');el.innerHTML=`<span>${esc(t)}</span>${undo?'<button id="undo">Undo</button>':''}`;el.hidden=false;if(undo)$('undo').onclick=()=>{undo();el.hidden=true};clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,6000)}
 $('acctFilter').onchange=render;$('groupChk').onchange=render;$('refreshBtn').onclick=refresh;
+$('avKey').value=getAvKey();
+$('saveAvKey').onclick=async()=>{const k=$('avKey').value.trim();try{localStorage.setItem(LS_AVKEY,k)}catch(e){}
+  if(!k){avMsg('Key removed from this device.');return}
+  const held=D.holdings.find(h=>h.type==='stock'&&(D.unpriced||[]).includes(h.symbol)),sym=held?held.symbol:'IBM';
+  $('saveAvKey').disabled=true;avMsg('Checking the key with Alpha Vantage ('+sym+')…');
+  try{const r=await avQuote(sym,k);
+    if(r.ok){avMsg(`Key works (${sym} ${usd(r.price)}${r.asOf?', as of '+r.asOf:''}). Saved on this device only.`);if(held){changed()}}
+    else avMsg('Key saved, but '+(r.msg||'the check failed')+'',true)}
+  finally{$('saveAvKey').disabled=false}};
 $('apiKey').value=getKey();$('saveKey').onclick=async()=>{const k=$('apiKey').value.trim();try{localStorage.setItem(LS_KEY,k)}catch(e){}
   if(!k){status('Key removed from this device.');keyMsg('Key removed from this device.');return}
   status('Checking the key with Finnhub…');keyMsg('Checking the key with Finnhub…');$('saveKey').disabled=true;
