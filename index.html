@@ -125,6 +125,13 @@ body.v-risk .hero{display:none}
 #revTbl th:nth-child(2),#revTbl td:nth-child(2),#stressTbl th:nth-child(2),#stressTbl td:nth-child(2),#baTbl th:nth-child(2),#baTbl td:nth-child(2){text-align:right}
 #revTbl td:first-child,#revTbl th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
 #trTbl th:nth-child(3),#trTbl td:nth-child(3){text-align:left}
+.cs{font-size:14px;color:var(--ink)}.cs h3{font:600 14px Inter,sans-serif;margin:14px 0 6px}.cs p{margin:6px 0;max-width:72ch}.cs ul{margin:0;padding-left:18px}.cs li{margin:3px 0}
+.rk-item details{margin-top:6px}.rk-item summary{color:var(--ink);font-size:14px;font-weight:500;min-height:36px;padding:7px 0}
+.cs-two{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.cs-bar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;max-width:520px}.cs-bar .b{background:var(--up)}.cs-bar .h{background:var(--dusk)}.cs-bar .s{background:var(--rose)}
+.cs-rng{position:relative;height:10px;border-radius:6px;background:#120a16;border:1px solid var(--line);margin:12px 0 10px;max-width:640px}.cs-rng span{position:absolute;top:0;bottom:0;background:var(--dusk);border-radius:6px}.cs-rng i{position:absolute;top:-6px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+.cs-key i{display:inline-block;width:4px;height:13px;border-radius:2px;background:var(--ink);margin:0 6px 0 0;vertical-align:-2px}.cs-key{display:flex;flex-wrap:wrap;gap:2px 16px}.cs-key span{white-space:nowrap}.rk-item:has(details[open]){align-items:flex-start}.cs-rng .pd,.cs-key .pd{background:var(--rose)}.cs-rng .tg,.cs-key .tg{background:var(--up)}
+dialog{max-height:calc(100dvh - 32px);overflow:auto}
 @media(max-width:600px){#revTbl td:first-child .nm{max-width:7.5em}}
 .rk-rng{display:inline-block;position:relative;width:84px;height:6px;border-radius:4px;background:#120a16;border:1px solid var(--line);vertical-align:middle}
 .rk-rng i{position:absolute;top:-4px;width:3px;height:12px;border-radius:2px;background:var(--ink)}
@@ -396,6 +403,7 @@ function mergeDocs(L,R,since,pref){
   o.resetAt=Math.max(L.resetAt||0,R.resetAt||0);o.lastRefresh=Math.max(L.lastRefresh||0,R.lastRefresh||0);for(const src of [R.hist,L.hist])for(const[k,v]of Object.entries(src||{}))if(v&&(!o.hist[k]||(v.t||0)>(o.hist[k].t||0)))o.hist[k]=v;o.unpriced=((L.lastRefresh||0)>=(R.lastRefresh||0)?L.unpriced:R.unpriced)||[];
   const cut=now()-120*864e5;
   for(const src of [R.fund,L.fund])for(const[k,v]of Object.entries(src||{}))if(v&&(!o.fund[k]||(v.t||0)>(o.fund[k].t||0)))o.fund[k]=v;
+  for(const k of Object.keys(o.fund)){const a=[(R.fund||{})[k],(L.fund||{})[k]].map(x=>x&&x.tg).filter(Boolean).sort((x,y)=>y.t-x.t)[0];if(a)o.fund[k]={...o.fund[k],tg:a}}
   for(const src of [R.plan,L.plan])for(const[k,v]of Object.entries(src||{}))if(v&&v.t>=o.resetAt&&(v.v!==null||v.t>=cut)&&(!o.plan[k]||v.t>o.plan[k].t))o.plan[k]=v;
   for(const src of [R.deleted,L.deleted])for(const[k,v]of Object.entries(src||{}))if(v>=cut&&v>(o.deleted[k]||0))o.deleted[k]=v;
   for(const src of [R.replaced,L.replaced])for(const[k,v]of Object.entries(src||{}))if(v>(o.replaced[k]||0))o.replaced[k]=v;
@@ -631,6 +639,54 @@ function planSell(p,amt,why){const px=p.value/p.qty;let q=roundQ(amt/px,p.type);
   let n=0;for(const [acct,have] of [...m].sort((a,b)=>b[1]-a[1])){if(q<=0)break;const x=Math.min(q,have);addTrade({side:'sell',symbol:p.sym,acct,qty:x,type:p.type,why});q-=x;n++}return n}
 function hasPlan(sym){return planTrades().some(t=>t.symbol===sym)}
 
+/* ---------- hold-or-sell numbers for one holding ---------- */
+const openCases=new Set();let tgtMsg='',tgtRunning=false;
+const ncdf=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+/* Yearly volatility of log returns from up to 36 complete months; needs 24. */
+function symVol(p){if(p.type==='manual')return NaN;const r=monthRets(p.sym,p.type);if(!r)return NaN;const k=Object.keys(r).sort().slice(-36);if(k.length<24)return NaN;const x=k.map(m=>Math.log(1+r[m]));return Math.sqrt(cov(x,x)*12)}
+function caseOf(p){const f=p.type==='stock'&&D.fund[p.sym]||{},px=p.value/p.qty,paid=p.cost>0?p.cost/p.qty:NaN,c={p,f,px,paid,hold:[],sell:[],mid:[]};
+  const put=(side,t)=>c[side].push(t),n=v=>typeof v==='number'&&isFinite(v),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'%';
+  if(f.rec){const {b,h,s}=f.rec,t=b+h+s;if(t){c.tot=t;c.bp=b/t*100;put(c.bp>=60?'hold':c.bp<40||s/t>=.25?'sell':'mid',`${b} of ${t} analysts say buy, ${h} hold, ${s} sell`);
+    if(n(f.rec.pb)){const d=c.bp-f.rec.pb;c.shift=d;if(Math.abs(d)>=5)put(d>0?'hold':'sell',`Buy ratings went ${d>0?'up':'down'} from ${f.rec.pb.toFixed(0)}% to ${c.bp.toFixed(0)}% in three months`)}}}
+  const tg=f.tg&&f.tg.v>0?f.tg.v:NaN;if(tg>0){c.tg=tg;c.up=(tg/px-1)*100;put(c.up>=10?'hold':c.up<=0?'sell':'mid',`Average analyst target ${usd(tg)}, ${sg(c.up)} from today's price`)}
+  if(n(f.rg))put(f.rg>=5?'hold':f.rg<0?'sell':'mid',`Sales over the past year ${sg(f.rg)}`);
+  if(n(f.eg))put(f.eg>=5?'hold':f.eg<0?'sell':'mid',`Earnings per share over the past year ${sg(f.eg)}`);
+  if(n(f.nm))put(f.nm<0?'sell':f.nm>=10?'hold':'mid',`Keeps ${f.nm.toFixed(1)}% of sales as profit`);
+  if(f.beat&&f.beat.n>=3)put(f.beat.b/f.beat.n>=.75?'hold':f.beat.b/f.beat.n<.5?'sell':'mid',`Beat earnings forecasts in ${f.beat.b} of the last ${f.beat.n} quarters`);
+  if(n(f.r52))put((n(f.rel)?f.rel:f.r52)>0?'hold':'sell',`Price over the past year ${sg(f.r52)}${n(f.rel)?`, ${Math.abs(f.rel).toFixed(1)} points ${f.rel>=0?'ahead of':'behind'} the S&P 500`:''}`);
+  if(n(f.r13))put(f.r13>5?'hold':f.r13<-5?'sell':'mid',`Price over the past three months ${sg(f.r13)}`);
+  const v=symVol(p);if(v>0){c.vol=v;c.lo=px*Math.exp(-v);c.hi=px*Math.exp(v);if(paid>0)c.back=(1-ncdf(Math.log(paid/px)/v))*100}
+  c.count=c.hold.length+c.sell.length+c.mid.length;return c}
+const caseLine=c=>{const g=c.px/c.paid-1;return [c.paid>0?(g<0?`Loss ${usd(-g*c.paid*c.p.qty,0)}. Needs ${((c.paid/c.px-1)*100).toFixed(0)}% to get back to ${usd(c.paid)}.`:`Gain ${usd(g*c.paid*c.p.qty,0)} on ${usd(c.paid)} paid.`):'',
+  c.tot?`Analysts: ${c.f.rec.b} buy, ${c.f.rec.h} hold, ${c.f.rec.s} sell.`:'',c.tg?`Average target ${usd(c.tg)} (${c.up>=0?'+':'−'}${Math.abs(c.up).toFixed(0)}%).`:'',isFinite(c.back)?`About ${c.back<1?'under 1':c.back.toFixed(0)}% chance of ending a year from now at or above what you paid.`:''].filter(Boolean).join(' ')};
+const caseHead=c=>c.count?`${c.hold.length} of ${c.count} measures lean towards holding, ${c.sell.length} towards selling`:'No research data for this holding';
+function caseHtml(c){const {f,px}=c,r=f.rec,li=a=>a.length?`<ul>${a.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="mute">None</p>';
+  const why=f.tg&&f.tg.none?'No analyst price target is published for this symbol by Alpha Vantage.':!c.tg&&c.p.type==='stock'&&!isFund(c.p.sym)?(tgtMsg||(getAvKey()?'Analyst price target is loading.':'Add an Alpha Vantage key on the Portfolio tab to load the analyst price target.')):'';
+  let rng='';if(c.vol){const pts=[c.lo,c.hi,px,c.paid,c.tg].filter(x=>x>0),a=Math.min(...pts)*.96,b=Math.max(...pts)*1.04,X=v=>((v-a)/(b-a)*100).toFixed(1)+'%';
+    rng=`<h3>Where the price could be in a year</h3><div class="cs-rng" role="img" aria-label="Likely range ${usd(c.lo)} to ${usd(c.hi)}"><span style="left:${X(c.lo)};width:calc(${X(c.hi)} - ${X(c.lo)})"></span><i style="left:${X(px)}"></i>${c.paid>0?`<i class="pd" style="left:${X(c.paid)}"></i>`:''}${c.tg?`<i class="tg" style="left:${X(c.tg)}"></i>`:''}</div>
+    <p class="cs-key"><span><i></i>Now ${usd(px)}</span>${c.paid>0?`<span><i class="pd"></i>You paid ${usd(c.paid)}</span>`:''}${c.tg?`<span><i class="tg"></i>Analyst target ${usd(c.tg)}</span>`:''}</p>
+    <p>About a two in three chance of ending between <b>${usd(c.lo)}</b> and <b>${usd(c.hi)}</b>. ${isFinite(c.back)?`About <b>${c.back<1?'under 1':c.back.toFixed(0)}%</b> chance of ending at or above what you paid. `:''}This assumes the price keeps swinging as it has over the past three years, with no trend up or down. It is not a forecast of direction.</p>`}
+  else rng=`<p class="mute">The one-year price range needs two years of price history, which ${D.hist[(c.p.type==='crypto'?'crypto:':'stock:')+c.p.sym]&&!D.hist[(c.p.type==='crypto'?'crypto:':'stock:')+c.p.sym].none?'this holding does not have':'has not loaded or is not available'}.</p>`;
+  return `<div class="cs">${c.tot?`<h3>Analyst ratings</h3><div class="cs-bar"><span class="b" style="flex:${r.b}"></span><span class="h" style="flex:${r.h}"></span><span class="s" style="flex:${r.s}"></span></div><p>${r.b} buy (${(r.b/c.tot*100).toFixed(0)}%), ${r.h} hold (${(r.h/c.tot*100).toFixed(0)}%), ${r.s} sell (${(r.s/c.tot*100).toFixed(0)}%)${c.tg?`. Average target <b>${usd(c.tg)}</b>, ${c.up>=0?'+':'−'}${Math.abs(c.up).toFixed(1)}% from here${c.paid>0?`, ${c.tg>=c.paid?'above':'below'} what you paid`:''}`:''}.</p>`:''}${why?`<p class="mute">${esc(why)}</p>`:''}${rng}
+    ${c.count?`<div class="cs-two"><div><h3>Leans towards holding (${c.hold.length})</h3>${li(c.hold)}</div><div><h3>Leans towards selling (${c.sell.length})</h3>${li(c.sell)}</div></div>${c.mid.length?`<h3>Neither way (${c.mid.length})</h3>${li(c.mid)}`:''}`:''}
+    <p class="mute">Each measure counts once, though they do not matter equally, and analysts rate far more stocks buy than sell. What you paid does not affect what the price does next; the useful question is whether you would buy it today at ${usd(px)}.</p></div>`}
+function sellShare(sym,frac,why){const P=positions(),p=P.list.find(p=>p.sym===sym);if(!p)return;planSell(p,p.value*frac,why);changed();$('planBand').scrollIntoView()}
+async function openCase(sym){const get=()=>positions().list.find(p=>p.sym===sym),p=get();if(!p)return;openCases.add('want:'+sym);
+  const v=ask(`${p.sym}: hold or sell?`,`<p>${esc(caseLine(caseOf(p)))}</p><p><b>${esc(caseHead(caseOf(p)))}</b></p>${caseHtml(caseOf(p))}`,[{label:'Close',value:0,pri:true},{label:'Plan to sell half',value:.5},{label:'Plan to sell all',value:1}]);
+  loadTargets().then(()=>{const q=get();if($('dlg').open&&q&&$('dlgT').textContent.startsWith(sym+':'))$('dlgB').innerHTML=`<p>${esc(caseLine(caseOf(q)))}</p><p><b>${esc(caseHead(caseOf(q)))}</b></p>${caseHtml(caseOf(q))}`});
+  const f=await v;if(f)sellShare(sym,f,'hold or sell review')}
+/* Average analyst target, from Alpha Vantage's company overview: one free lookup per symbol per week,
+   only for holdings past the review point or opened by the user. */
+async function loadTargets(){if(tgtRunning)return;const k=getAvKey();if(!k||!navigator.onLine)return;tgtRunning=true;let n=0;
+  try{const lim=rule('maxLoss');const due=positions().list.filter(p=>p.type==='stock'&&!isFund(p.sym)&&((p.cost>0&&(p.value/p.cost-1)*100<=-lim)||openCases.has('want:'+p.sym))).map(p=>p.sym).filter(s=>{const t=D.fund[s]&&D.fund[s].tg;return !(t&&now()-t.t<7*864e5)});
+    tgtMsg='';for(const s of due){if(avBudget(0)<=0){tgtMsg='Analyst price target not loaded: today\'s free Alpha Vantage lookups are used up. It will load tomorrow.';break}
+      if(n++)await sleep(1500);avBudget(1);const j=await fetch('https://www.alphavantage.co/query?function=OVERVIEW&symbol='+encodeURIComponent(s)+'&apikey='+encodeURIComponent(k)).then(r=>r.json());
+      if(j&&(j.Information||j.Note)){tgtMsg='Analyst price target not loaded. Alpha Vantage says: '+String(j.Information||j.Note).slice(0,160);break}
+      const v=parseFloat(j&&j.AnalystTargetPrice);D.fund[s]={...(D.fund[s]||{t:0}),tg:v>0?{v,t:now()}:{none:true,t:now()}}}
+    if(n)changed();else renderRisk()}
+  catch(e){tgtMsg='Analyst price target not loaded: could not reach Alpha Vantage.';renderRisk()}
+  finally{tgtRunning=false}}
+
 function alerts(P){const out=[],add=(o,kind,label,title,text,btn,data)=>out.push({o,kind,label,title,text,btn,data});
   const lim=rule('maxPos'),amt=(w,l)=>(w-l)/100*P.total;
   for(const p of P.list)if(p.type==='stock'&&!isFund(p.sym)&&p.w>lim)add(1,'lim','Limit',`${p.sym} is ${p1(p.w)} of your portfolio`,`Your limit for one stock is ${lim}%. That is ${usd(amt(p.w,lim),0)} over.`,'Plan sale to limit',{a:'trim',s:p.k,v:lim});
@@ -644,7 +700,7 @@ function alerts(P){const out=[],add=(o,kind,label,title,text,btn,data)=>out.push
     if(lo>0&&px<=lo)add(1,'lvl','Your level',`${s} is at ${usd(px)}, at or below your buy level`,`You set ${usd(+lo)}.`,'Start a buy',{a:'form',s,v:'buy'});
     if(hi>0&&px>=hi&&P.list.some(p=>p.sym===s))add(1,'lvl','Your level',`${s} is at ${usd(px)}, at or above your sell level`,`You set ${usd(+hi)}.`,'Start a sale',{a:'form',s,v:'sell'})}
   for(const s of pkeys('target:')){const p=P.list.find(p=>p.sym===s),w=p?p.w:0,t=+pget('target:'+s),d=w-t;if(Math.abs(d)>rule('band'))add(3,'lvl','Target',`${s} is ${p1(w)}, your target is ${p1(t)}`,`${usd(Math.abs(d)/100*P.total,0)} ${d>0?'above':'below'} target.`,d>0?'Plan sale to target':'Start a buy',d>0?{a:'trim',s:p.k,v:t}:{a:'form',s,v:'buy',q:-d/100*P.total})}
-  for(const p of P.list){if(p.cost>0){const g=(p.value/p.cost-1)*100;if(g<=-rule('maxLoss'))add(3,'','Review',`${p.sym} is down ${p1(-g)} from what you paid`,`Your review point is ${rule('maxLoss')}%. Worth checking whether your reason for holding it still stands.`)}
+  for(const p of P.list){if(p.cost>0){const g=(p.value/p.cost-1)*100;if(g<=-rule('maxLoss')){const c=caseOf(p);add(3,'','Review',`${p.sym} is down ${p1(-g)} from what you paid`,caseLine(c));out[out.length-1].cs=c}}
     const e=D.fund[p.sym]&&D.fund[p.sym].earn;if(p.type==='stock'&&e){const n=Math.round((Date.parse(e+'T12:00')-Date.parse(today()+'T12:00'))/864e5);if(n>=0&&n<=rule('earnDays'))add(4,'','Earnings',`${p.sym} is due to report on ${new Date(e+'T12:00').toLocaleDateString([], {day:'numeric',month:'short'})}`,`It is ${p1(p.w)} of your portfolio. Prices often move sharply on results.`)}
     if(p.w>=5&&p.type==='stock'&&!priced(p.h))add(4,'','Data',`${p.sym} has no live price`,`It is ${p1(p.w)} of your portfolio and uses a typed or CSV price, so every figure here is only as current as that price.`)}
   return out.sort((a,b)=>a.o-b.o)}
@@ -653,8 +709,8 @@ function renderRisk(){if(view!=='risk')return;
   /* keep whatever is being typed when a background sync or refresh redraws */
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.pk,fv=fk?ae.value:null;
   const P=positions(),R=riskStats(P),al=alerts(P);
-  $('rkList').innerHTML=!D.holdings.length?'<p class="mute">Add holdings on the Portfolio tab first.</p>':al.length?al.map((x,i)=>`<div class="rk-item"><span class="rk-tag ${x.kind}">${x.label}</span><div><b>${esc(x.title)}</b><small>${esc(x.text)}</small></div>${x.btn?(x.data.a==='trim'&&P.list.some(p=>p.k===x.data.s&&hasPlan(p.sym))?'<span class="mute">In your plan</span>':`<button data-al="${i}">${x.btn}</button>`):''}</div>`).join(''):'<p class="mute">Nothing breaks your rules or has reached a level you set.</p>';
-  $('rkList').onclick=e=>{const i=e.target.dataset.al;if(i===undefined)return;const d=al[+i].data;
+  $('rkList').innerHTML=!D.holdings.length?'<p class="mute">Add holdings on the Portfolio tab first.</p>':al.length?al.map((x,i)=>`<div class="rk-item"><span class="rk-tag ${x.kind}">${x.label}</span><div><b>${esc(x.title)}</b><small>${esc(x.text)}</small>${x.cs?`<details data-case="${esc(x.cs.p.sym)}"${openCases.has(x.cs.p.sym)?' open':''}><summary>${esc(caseHead(x.cs))}</summary>${caseHtml(x.cs)}<div class="row"><button data-sell="${esc(x.cs.p.sym)}" data-f="0.5">Plan to sell half</button><button data-sell="${esc(x.cs.p.sym)}" data-f="1">Plan to sell all</button></div></details>`:''}</div>${x.btn?(x.data.a==='trim'&&P.list.some(p=>p.k===x.data.s&&hasPlan(p.sym))?'<span class="mute">In your plan</span>':`<button data-al="${i}">${x.btn}</button>`):''}</div>`).join(''):'<p class="mute">Nothing breaks your rules or has reached a level you set.</p>';
+  $('rkList').onclick=e=>{const sl=e.target.dataset.sell;if(sl){sellShare(sl,+e.target.dataset.f,'hold or sell review');return}const i=e.target.dataset.al;if(i===undefined)return;const d=al[+i].data;
     if(d.a==='trim'){const p=positions().list.find(p=>p.k===d.s);if(p){planSell(p,p.value-d.v/100*positions().total,al[+i].title);changed();$('planBand').scrollIntoView()}}
     else startTrade(d.v,d.s,d.q)};
   const single=P.list.filter(p=>p.type!=='manual'&&!isFund(p.sym)),top=single[0],t5=P.list.slice(0,5).reduce((s,p)=>s+p.w,0);
@@ -698,7 +754,7 @@ function renderReview(P,R){const rk={};if(R.ok)for(const c of R.contrib)rk[c.sym
   const inp=(k,lab)=>{const v=pget(k);return `<input type="number" min="0" step="any" inputmode="decimal" data-pk="${esc(k)}" aria-label="${esc(lab)}" value="${v===null?'':+v}">`};
   $('revTbl').innerHTML=`<thead><tr>${['Symbol','Weight','Risk share','Gain','52-week range','P/E','Beta','Analysts','Earnings','Target %','Buy below $','Sell above $'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>`+(list.map(({s,p})=>{const f=(!p||p.type==='stock')&&D.fund[s]||{},px=p?p.value/p.qty:symPrice(s),g=p&&p.cost>0?(p.value/p.cost-1)*100:NaN;
     const pos=f.hi>f.lo&&px>0?Math.min(100,Math.max(0,(px-f.lo)/(f.hi-f.lo)*100)):NaN,n=f.rec?f.rec.b+f.rec.h+f.rec.s:0;
-    return `<tr><td><b>${esc(s)}</b>${p?'':` <button data-unwatch="${esc(s)}" aria-label="Stop watching ${esc(s)}">Unwatch</button>`}<span class="nm">${esc(p?p.name||f.name||'':'Watching · '+usd(px))}</span>${p&&p.type==='stock'?`<label style="display:flex;align-items:center;gap:6px;font-size:12px;min-height:28px"><input type="checkbox" data-fund="${esc(s)}" ${isFund(s)?'checked':''} style="width:16px;min-height:16px;padding:0"> Fund</label>`:''}</td>
+    return `<tr><td><b>${esc(s)}</b>${p?'':` <button data-unwatch="${esc(s)}" aria-label="Stop watching ${esc(s)}">Unwatch</button>`}<span class="nm">${esc(p?p.name||f.name||'':'Watching · '+usd(px))}</span>${p&&p.type==='stock'?`<label style="display:flex;align-items:center;gap:6px;font-size:12px;min-height:28px"><input type="checkbox" data-fund="${esc(s)}" ${isFund(s)?'checked':''} style="width:16px;min-height:16px;padding:0"> Fund</label>`:''}${p?`<button data-cs="${esc(s)}">Hold or sell?</button>`:''}</td>
     <td>${p?p1(p.w):'–'}</td><td>${s in rk?p1(rk[s]):'–'}</td><td class="${cls(g)}">${pct(g)}</td>
     <td>${isFinite(pos)?`<span class="rk-rng"><i style="left:calc(${pos.toFixed(0)}% - 1px)"></i></span><span class="nm">${usd(f.lo)} – ${usd(f.hi)}</span>`:'–'}</td><td>${f.pe>0?f.pe.toFixed(1):'–'}</td><td>${isFinite(f.beta)&&f.beta!==null?(+f.beta).toFixed(2):'–'}</td>
     <td>${n?`${f.rec.b} / ${f.rec.h} / ${f.rec.s}<span class="nm">buy / hold / sell</span>`:'–'}</td><td>${f.earn&&f.earn>=today()?new Date(f.earn+'T12:00').toLocaleDateString([], {day:'numeric',month:'short'}):'–'}</td>
@@ -737,7 +793,8 @@ $('tgtBtn').onclick=()=>{const P=positions(),band=rule('band'),cash=cashByAcct(D
 $('riskView').addEventListener('change',e=>{const k=e.target.dataset.pk,f=e.target.dataset.fund;
   if(f){pset('fund:'+f,e.target.checked);setTimeout(changed);return}
   if(!k)return;const v=e.target.value===''?null:parseFloat(e.target.value);if(v!==null&&!(v>=0))return;pset(k,v);setTimeout(changed)});   // after focus has moved on
-$('revTbl').onclick=e=>{const s=e.target.dataset.unwatch;if(s){for(const k of ['watch:','below:','above:','target:'])if(pget(k+s)!==null)pset(k+s,null);changed()}};
+$('rkList').addEventListener('toggle',e=>{const s=e.target.dataset&&e.target.dataset.case;if(s){if(e.target.open)openCases.add(s);else openCases.delete(s)}},true);
+$('revTbl').onclick=e=>{const cs=e.target.dataset.cs;if(cs){openCase(cs);return}const s=e.target.dataset.unwatch;if(s){for(const k of ['watch:','below:','above:','target:'])if(pget(k+s)!==null)pset(k+s,null);changed()}};
 $('wAdd').onclick=()=>{const s=$('wSym').value.trim().toUpperCase();if(!s)return;$('wSym').value='';pset('watch:'+s,true);changed();loadResearch()};
 $('resBtn').onclick=()=>loadResearch(true);
 
@@ -745,22 +802,23 @@ $('resBtn').onclick=()=>loadResearch(true);
 async function loadResearch(force){if(resRunning)return;const k=getKey();if(!k||!navigator.onLine){if(force){resMsg=k?'You are offline.':'';renderRisk()}return}resRunning=true;$('resBtn').disabled=true;
   const say=t=>{resMsg=t;const el=$('revNote');if(el&&view==='risk')renderRisk()};
   const get=async path=>{for(let i=0;i<2;i++){const r=await fetch('https://finnhub.io/api/v1'+path+(path.includes('?')?'&':'?')+'token='+encodeURIComponent(k));await sleep(1250);if(r.status===429){await sleep(20000);continue}if(r.status===401)throw new Error('Finnhub refused the key.');if(!r.ok)return null;return r.json()}throw new Error('Finnhub rate limit reached. Try again in a minute.')};
-  try{const w=new Set(watchSyms()),syms=[...new Set([...D.holdings.filter(h=>h.type==='stock'&&!cashKind(h)).map(h=>h.symbol),...w])].filter(s=>force||!(D.fund[s]&&now()-D.fund[s].t<24*3600e3));
+  try{const w=new Set(watchSyms()),syms=[...new Set([...D.holdings.filter(h=>h.type==='stock'&&!cashKind(h)).map(h=>h.symbol),...w])].filter(s=>force||!(D.fund[s]&&D.fund[s].v===2&&now()-D.fund[s].t<24*3600e3));
     for(let i=0;i<syms.length;i++){const s=syms[i],q=encodeURIComponent(s),o=D.fund[s]||{},n={...o,t:now()};say(`Loading research data: ${s} (${i+1} of ${syms.length}).`);
       if(w.has(s)&&!(D.prices['stock:'+s]&&now()-D.prices['stock:'+s].t<3600e3)){const j=await get('/quote?symbol='+q);if(j&&j.c>0)D.prices['stock:'+s]={price:j.c,prev:j.pc,t:now()}}
       const m=await get('/stock/metric?metric=all&symbol='+q);
-      if(m&&m.metric){const x=m.metric,f=v=>typeof v==='number'&&isFinite(v)?v:null;Object.assign(n,{hi:f(x['52WeekHigh']),lo:f(x['52WeekLow']),beta:f(x.beta),pe:f(x.peTTM??x.peBasicExclExtraTTM)})}
+      if(m&&m.metric){const x=m.metric,f=v=>typeof v==='number'&&isFinite(v)?v:null;Object.assign(n,{hi:f(x['52WeekHigh']),lo:f(x['52WeekLow']),beta:f(x.beta),pe:f(x.peTTM??x.peBasicExclExtraTTM),rg:f(x.revenueGrowthTTMYoy),eg:f(x.epsGrowthTTMYoy),nm:f(x.netProfitMarginTTM),r13:f(x['13WeekPriceReturnDaily']),r52:f(x['52WeekPriceReturnDaily']),rel:f(x['priceRelativeToS&P50052Week'])})}
       const live=D.prices['stock:'+s],us=live&&live.src!=='av';
-      if(us){if(!(o.tp&&now()-o.tp<7*864e5)){const p=await get('/stock/profile2?symbol='+q);if(p){n.etf=!p.name;n.ind=p.finnhubIndustry||null;n.name=p.name||null;n.tp=now()}
-          const r=await get('/stock/recommendation?symbol='+q);if(Array.isArray(r)&&r[0])n.rec={b:(+r[0].strongBuy||0)+(+r[0].buy||0),h:+r[0].hold||0,s:(+r[0].sell||0)+(+r[0].strongSell||0),p:String(r[0].period||'')}}
+      if(us){if(!(o.v===2&&o.tp&&now()-o.tp<7*864e5)){const p=await get('/stock/profile2?symbol='+q);if(p){n.etf=!p.name;n.ind=p.finnhubIndustry||null;n.name=p.name||null;n.tp=now()}
+          const r=await get('/stock/recommendation?symbol='+q);if(Array.isArray(r)&&r[0])n.rec={b:(+r[0].strongBuy||0)+(+r[0].buy||0),h:+r[0].hold||0,s:(+r[0].sell||0)+(+r[0].strongSell||0),p:String(r[0].period||'')};if(n.rec&&r[3]){const x=r[3],b=(+x.strongBuy||0)+(+x.buy||0),t=b+(+x.hold||0)+(+x.sell||0)+(+x.strongSell||0);if(t)n.rec.pb=b/t*100}
+          if(!n.etf){const e=await get('/stock/earnings?symbol='+q);if(Array.isArray(e)){const z=e.filter(x=>typeof x.actual==='number'&&typeof x.estimate==='number').slice(0,4);n.beat={n:z.length,b:z.filter(x=>x.actual>x.estimate).length}}}}
         if(!n.etf){const c=await get(`/calendar/earnings?from=${today()}&to=${ymd(new Date(now()+90*864e5))}&symbol=${q}`);const ds=((c&&c.earningsCalendar)||[]).map(x=>x.date).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort();n.earn=ds[0]||null}}
-      D.fund[s]=n;saveLocal()}
+      n.v=2;if(D.fund[s]&&D.fund[s].tg)n.tg=D.fund[s].tg;D.fund[s]=n;saveLocal()}
     resMsg='';if(syms.length)changed();else renderRisk()}
   catch(e){resMsg='Research data stopped: '+(e instanceof TypeError?'could not reach Finnhub.':e.message);changed()}
   finally{resRunning=false;$('resBtn').disabled=false}}
 
 function setView(v){view=v==='risk'?'risk':'main';document.body.classList.toggle('v-risk',view==='risk');$('mainView').hidden=view==='risk';$('riskView').hidden=view!=='risk';
-  for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.v===view);lsSet('pf.view',view);if(view==='risk'){renderRisk();loadResearch()}else draw()}
+  for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.v===view);lsSet('pf.view',view);if(view==='risk'){renderRisk();loadTargets();loadResearch()}else draw()}
 $('tabs').onclick=e=>{if(e.target.dataset.v)setView(e.target.dataset.v)};
 
 /* ---------- price refresh ---------- */
