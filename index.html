@@ -676,9 +676,9 @@ async function openCase(sym){const get=()=>positions().list.find(p=>p.sym===sym)
   loadTargets().then(()=>{const q=get();if($('dlg').open&&q&&$('dlgT').textContent.startsWith(sym+':'))$('dlgB').innerHTML=`<p>${esc(caseLine(caseOf(q)))}</p><p><b>${esc(caseHead(caseOf(q)))}</b></p>${caseHtml(caseOf(q))}`});
   const f=await v;if(f)sellShare(sym,f,'hold or sell review')}
 /* Average analyst target, from Alpha Vantage's company overview: one free lookup per symbol per week,
-   only for holdings past the review point or opened by the user. */
+   only for holdings over the one-stock limit, past the review point or opened by the user. */
 async function loadTargets(){if(tgtRunning)return;const k=getAvKey();if(!k||!navigator.onLine)return;tgtRunning=true;let n=0;
-  try{const lim=rule('maxLoss');const due=positions().list.filter(p=>p.type==='stock'&&!isFund(p.sym)&&((p.cost>0&&(p.value/p.cost-1)*100<=-lim)||openCases.has('want:'+p.sym))).map(p=>p.sym).filter(s=>{const t=D.fund[s]&&D.fund[s].tg;return !(t&&now()-t.t<7*864e5)});
+  try{const lim=rule('maxLoss');const due=positions().list.filter(p=>p.type==='stock'&&!isFund(p.sym)&&(p.w>rule('maxPos')||(p.cost>0&&(p.value/p.cost-1)*100<=-lim)||openCases.has('want:'+p.sym))).map(p=>p.sym).filter(s=>{const t=D.fund[s]&&D.fund[s].tg;return !(t&&now()-t.t<7*864e5)});
     tgtMsg='';for(const s of due){if(avBudget(0)<=0){tgtMsg='Analyst price target not loaded: today\'s free Alpha Vantage lookups are used up. It will load tomorrow.';break}
       if(n++)await sleep(1500);avBudget(1);const j=await fetch('https://www.alphavantage.co/query?function=OVERVIEW&symbol='+encodeURIComponent(s)+'&apikey='+encodeURIComponent(k)).then(r=>r.json());
       if(j&&(j.Information||j.Note)){tgtMsg='Analyst price target not loaded. Alpha Vantage says: '+String(j.Information||j.Note).slice(0,160);break}
@@ -689,7 +689,8 @@ async function loadTargets(){if(tgtRunning)return;const k=getAvKey();if(!k||!nav
 
 function alerts(P){const out=[],add=(o,kind,label,title,text,btn,data)=>out.push({o,kind,label,title,text,btn,data});
   const lim=rule('maxPos'),amt=(w,l)=>(w-l)/100*P.total;
-  for(const p of P.list)if(p.type==='stock'&&!isFund(p.sym)&&p.w>lim)add(1,'lim','Limit',`${p.sym} is ${p1(p.w)} of your portfolio`,`Your limit for one stock is ${lim}%. That is ${usd(amt(p.w,lim),0)} over.`,'Plan sale to limit',{a:'trim',s:p.k,v:lim});
+  const big=p=>p.type==='stock'&&!isFund(p.sym)&&p.w>lim;
+  for(const p of P.list)if(big(p)){const c=caseOf(p),dn=p.cost>0?(1-p.value/p.cost)*100:NaN;add(1,'lim','Limit',`${p.sym} is ${p1(p.w)} of your portfolio${dn>=rule('maxLoss')?`, and down ${p1(dn)} from what you paid`:''}`,`Worth ${usd(p.value,0)}, which is ${usd(amt(p.w,lim),0)} over your ${lim}% limit for one stock. ${caseLine(c)}`,'Plan sale to limit',{a:'trim',s:p.k,v:lim});out[out.length-1].cs=c}
   const ind={};for(const p of P.list){const i=p.type==='stock'&&!isFund(p.sym)&&D.fund[p.sym]&&D.fund[p.sym].ind;if(i)(ind[i]=ind[i]||[]).push(p)}
   for(const [i,l] of Object.entries(ind)){const w=l.reduce((s,p)=>s+p.w,0);if(w>rule('maxInd'))add(2,'lim','Limit',`${i} is ${p1(w)} of your portfolio`,`Your limit for one industry is ${rule('maxInd')}%. Holdings: ${l.map(p=>p.sym).join(', ')}. Funds are not looked through.`)}
   const cw=P.list.filter(p=>p.type==='crypto').reduce((s,p)=>s+p.w,0);if(cw>rule('maxCrypto'))add(2,'lim','Limit',`Crypto is ${p1(cw)} of your portfolio`,`Your limit is ${rule('maxCrypto')}%. That is ${usd(amt(cw,rule('maxCrypto')),0)} over.`);
@@ -700,7 +701,7 @@ function alerts(P){const out=[],add=(o,kind,label,title,text,btn,data)=>out.push
     if(lo>0&&px<=lo)add(1,'lvl','Your level',`${s} is at ${usd(px)}, at or below your buy level`,`You set ${usd(+lo)}.`,'Start a buy',{a:'form',s,v:'buy'});
     if(hi>0&&px>=hi&&P.list.some(p=>p.sym===s))add(1,'lvl','Your level',`${s} is at ${usd(px)}, at or above your sell level`,`You set ${usd(+hi)}.`,'Start a sale',{a:'form',s,v:'sell'})}
   for(const s of pkeys('target:')){const p=P.list.find(p=>p.sym===s),w=p?p.w:0,t=+pget('target:'+s),d=w-t;if(Math.abs(d)>rule('band'))add(3,'lvl','Target',`${s} is ${p1(w)}, your target is ${p1(t)}`,`${usd(Math.abs(d)/100*P.total,0)} ${d>0?'above':'below'} target.`,d>0?'Plan sale to target':'Start a buy',d>0?{a:'trim',s:p.k,v:t}:{a:'form',s,v:'buy',q:-d/100*P.total})}
-  for(const p of P.list){if(p.cost>0){const g=(p.value/p.cost-1)*100;if(g<=-rule('maxLoss')){const c=caseOf(p);add(3,'','Review',`${p.sym} is down ${p1(-g)} from what you paid`,caseLine(c));out[out.length-1].cs=c}}
+  for(const p of P.list){if(p.cost>0){const g=(p.value/p.cost-1)*100;if(g<=-rule('maxLoss')&&!big(p)){const c=caseOf(p);add(3,'','Review',`${p.sym} is down ${p1(-g)} from what you paid`,caseLine(c));out[out.length-1].cs=c}}
     const e=D.fund[p.sym]&&D.fund[p.sym].earn;if(p.type==='stock'&&e){const n=Math.round((Date.parse(e+'T12:00')-Date.parse(today()+'T12:00'))/864e5);if(n>=0&&n<=rule('earnDays'))add(4,'','Earnings',`${p.sym} is due to report on ${new Date(e+'T12:00').toLocaleDateString([], {day:'numeric',month:'short'})}`,`It is ${p1(p.w)} of your portfolio. Prices often move sharply on results.`)}
     if(p.w>=5&&p.type==='stock'&&!priced(p.h))add(4,'','Data',`${p.sym} has no live price`,`It is ${p1(p.w)} of your portfolio and uses a typed or CSV price, so every figure here is only as current as that price.`)}
   return out.sort((a,b)=>a.o-b.o)}
